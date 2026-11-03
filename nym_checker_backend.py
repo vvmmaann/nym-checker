@@ -3542,6 +3542,7 @@ async def _fetch_stress():
                 "routing": (dp.get("routing_score") or {}).get("score"),
                 "config": (dp.get("config_score") or {}).get("score"),
                 "performance": dp.get("performance_score"),
+                "liveness": (dp.get("liveness_score") or {}).get("score"),
                 "role": _ann.get("current_role"),
                 "last_updated": now_ts,
             }
@@ -3573,6 +3574,9 @@ def _stress_hist_init():
             stress REAL, performance REAL, routing REAL, config REAL, role TEXT,
             PRIMARY KEY(node_id, hour))""")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_sh ON stress_hist(node_id, hour DESC)")
+        # liveness (v3 monitor) added 2026-11-03; older rows keep NULL
+        if "liveness" not in [r[1] for r in conn.execute("PRAGMA table_info(stress_hist)")]:
+            conn.execute("ALTER TABLE stress_hist ADD COLUMN liveness REAL")
         conn.commit()
     finally:
         conn.close()
@@ -3587,12 +3591,12 @@ def _snapshot_stress_history():
     hour = now.strftime("%Y-%m-%dT%H:00Z")
     ts = now.timestamp()
     rows = [(nid, hour, ts, e.get("stress"), e.get("performance"), e.get("routing"),
-             e.get("config"), e.get("role")) for nid, e in _stress_cache.items()]
+             e.get("config"), e.get("role"), e.get("liveness")) for nid, e in _stress_cache.items()]
     conn = sqlite3.connect(str(STRESS_HIST_DB))
     try:
         conn.executemany("""INSERT OR REPLACE INTO stress_hist
-            (node_id, hour, ts, stress, performance, routing, config, role)
-            VALUES(?,?,?,?,?,?,?,?)""", rows)
+            (node_id, hour, ts, stress, performance, routing, config, role, liveness)
+            VALUES(?,?,?,?,?,?,?,?,?)""", rows)
         conn.execute("DELETE FROM stress_hist WHERE ts < ?", (ts - STRESS_HIST_RETAIN_DAYS * 86400,))
         conn.commit()
     finally:
@@ -3607,7 +3611,7 @@ def _read_stress_history(node_id, hours=24):
     cutoff = (datetime.now(timezone.utc) - timedelta(hours=hours)).timestamp()
     conn = sqlite3.connect(str(STRESS_HIST_DB))
     try:
-        cur = conn.execute("""SELECT hour, stress, performance, routing, config, role
+        cur = conn.execute("""SELECT hour, stress, performance, routing, config, role, liveness
             FROM stress_hist WHERE node_id=? AND ts>=? ORDER BY hour ASC""", (node_id, cutoff))
         cols = [d[0] for d in cur.description]
         return [dict(zip(cols, r)) for r in cur.fetchall()]

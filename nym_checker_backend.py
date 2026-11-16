@@ -1654,6 +1654,9 @@ ECON_BULK_CONCURRENCY = int(os.environ.get("NYM_ECON_BULK_CONCURRENCY", "10"))
 NYM_LCD = os.environ.get("NYM_LCD", "https://lcd-nyx.keplr.app")
 MIXNET_CONTRACT = os.environ.get("NYM_MIXNET_CONTRACT",
     "n17srjznxl9dvzdkpwpw24gg668wc73val88a6m5ajg6ankwvz9wtst0cznr")
+# old vesting contract: ~12k accounts, some still hold NYM there (not in the bank balance)
+VESTING_CONTRACT = os.environ.get("NYM_VESTING_CONTRACT",
+    "n1nc5tatafv6eyq7llkr2gv50ff9e22mnf70qgjlv737ktmt4eswrq73f2nw")
 # Nym Delegation Program / team wallet: delegates to ~500+ nodes; flags DP-backed nodes.
 NYM_DP_WALLET = os.environ.get("NYM_DP_WALLET", "n1rnxpdpx3kldygsklfft0gech7fhfcux4zst5lw")
 UNYM = 1_000_000  # NYM has 6 decimals
@@ -3094,6 +3097,9 @@ async def wallet_pending(address: str):
     out = {"seconds_until_executable": None, "pending": []}
     try:
         async with httpx.AsyncClient(timeout=20.0) as client:
+            # pledge changes and unbonding are keyed by node id, not owner: find the wallet's node
+            own = await _lcd_smart(client, {"get_owned_nym_node": {"address": address}})
+            own_id = ((((own or {}).get("details") or {}).get("bond_information")) or {}).get("node_id")
             start = None
             for _ in range(12):  # cap pages (500 each)
                 q = {"get_pending_epoch_events": {"limit": 500}}
@@ -3115,6 +3121,17 @@ async def wallet_pending(address: str):
                                 "node_id": d.get("node_id") if d.get("node_id") is not None else d.get("mix_id"),
                                 "amount": _unym((d.get("amount") or {}).get("amount")) if d.get("amount") else None,
                             })
+                    if own_id is not None:
+                        for k, fld in (("nym_node_pledge_more", "amount"), ("nym_node_decrease_pledge", "decrease_by"),
+                                       ("unbond_nym_node", None)):
+                            d = kind.get(k)
+                            if isinstance(d, dict) and d.get("node_id") == own_id:
+                                out["pending"].append({
+                                    "type": {"nym_node_pledge_more": "pledge_more",
+                                             "nym_node_decrease_pledge": "pledge_decrease"}.get(k, "unbond"),
+                                    "node_id": own_id,
+                                    "amount": _unym((d.get(fld) or {}).get("amount")) if fld else None,
+                                })
                 nxt = data.get("start_next_after")
                 if not evs or nxt is None or nxt == start:
                     break
@@ -3727,11 +3744,11 @@ def _build_stress_response(node_id):
 
 
 # ── Economics / delegation graph (on-chain via Nyx LCD) ───────────────────────
-async def _lcd_smart(client, query):
-    """Base64 smart-query the mixnet contract; returns the `data` payload or None."""
+async def _lcd_smart(client, query, contract=None):
+    """Base64 smart-query the mixnet contract (or `contract`); returns the `data` payload or None."""
     import base64
     b = base64.b64encode(json.dumps(query).encode()).decode()
-    url = f"{NYM_LCD}/cosmwasm/wasm/v1/contract/{MIXNET_CONTRACT}/smart/{b}"
+    url = f"{NYM_LCD}/cosmwasm/wasm/v1/contract/{contract or MIXNET_CONTRACT}/smart/{b}"
     try:
         r = await client.get(url, headers={"User-Agent": "nym-checker/1.0"})
     except Exception:
@@ -3747,6 +3764,30 @@ def _unym(v):
         return round(int(str(v).split(".")[0]) / UNYM, 6)
     except Exception:
         return None
+
+
+async def _vesting_held(client, addr):
+    """NYM still held for `addr` in the old vesting contract: (balance, locked).
+    balance = locked + spendable, i.e. coins physically in the contract (staked ones are
+    counted with the delegations). (0, 0) if the address has no vesting account,
+    None if the LCD could not answer."""
+    import base64
+    async def q(name):
+        b = base64.b64encode(json.dumps({name: {"vesting_account_address": addr}}).encode()).decode()
+        r = await client.get(f"{NYM_LCD}/cosmwasm/wasm/v1/contract/{VESTING_CONTRACT}/smart/{b}",
+                             headers={"User-Agent": "nym-checker/1.0"})
+        if r.status_code == 200:
+            return _unym(((r.json() or {}).get("data") or {}).get("amount"))
+        if "does not exist" in r.text:
+            return 0.0
+        raise RuntimeError(f"vesting {name}: HTTP {r.status_code}")
+    try:
+        locked, spendable = await asyncio.gather(q("locked_coins"), q("spendable_coins"))
+    except Exception:
+        return None
+    if locked is None or spendable is None:
+        return None
+    return round(locked + spendable, 6), locked
 
 
 async def _lcd_balance(client, addr):
@@ -4475,7 +4516,11 @@ async def _fetch_wallet(address):
     nodes = await _cnodes()
     by_id = {n.get("node_id"): n for n in nodes}
     async with httpx.AsyncClient(timeout=20.0) as client:
-        bal_task = _lcd_balance(client, address)
+        bal_task = asyncio.ensure_future(_lcd_balance(client, address))
+        # the wallet's own node bond (pledge + operator reward) and what is left in vesting
+        own_task = asyncio.ensure_future(_lcd_smart(client, {"get_owned_nym_node": {"address": address}}))
+        opr_task = asyncio.ensure_future(_lcd_smart(client, {"get_pending_operator_reward": {"address": address}}))
+        vest_task = asyncio.ensure_future(_vesting_held(client, address))
         # delegations by this wallet (paged)
         dels, after = [], None
         for _ in range(10):
@@ -4500,7 +4545,7 @@ async def _fetch_wallet(address):
             tot += amt
             n = by_id.get(nid) or {}
             deleg.append({"node_id": nid, "amount": amt, "moniker": n.get("moniker"),
-                          "ip": n.get("ip"), "vesting": bool(x.get("proxy"))})
+                          "ip": n.get("ip"), "vesting": bool(x.get("proxy")), "proxy": x.get("proxy")})
         deleg.sort(key=lambda r: r["amount"], reverse=True)
         out["delegations"] = deleg
         out["delegations_count"] = len(deleg)
@@ -4508,21 +4553,54 @@ async def _fetch_wallet(address):
         # per-delegation pending delegator reward (capped so big wallets stay cheap)
         if deleg and len(deleg) <= WALLET_REWARD_MAX:
             _sem = asyncio.Semaphore(ECON_CONCURRENCY)
-            async def _drew(nid):
+            async def _drew(nid, proxy):
+                # a delegation made through the vesting contract is keyed by its proxy:
+                # without it the contract answers with an empty reward
+                q = {"address": address, "node_id": nid}
+                if proxy:
+                    q["proxy"] = proxy
                 async with _sem:
-                    pr = await _lcd_smart(client, {"get_pending_delegator_reward": {"address": address, "node_id": nid}})
+                    pr = await _lcd_smart(client, {"get_pending_delegator_reward": q})
                 return _unym((pr.get("amount_earned") or {}).get("amount")) if isinstance(pr, dict) else None
-            drews = await asyncio.gather(*[_drew(d["node_id"]) for d in deleg])
-            dg_pend = 0.0
+            drews = await asyncio.gather(*[_drew(d["node_id"], d.pop("proxy", None)) for d in deleg])
+            dg_pend, dg_missing = 0.0, 0
             for d, r in zip(deleg, drews):
                 d["reward"] = r
+                dg_missing += r is None
                 dg_pend += r or 0
             out["pending_delegator_reward"] = round(dg_pend, 6)
+            out["delegator_rewards_missing"] = dg_missing  # rows whose reward query failed
         else:
+            for d in deleg:
+                d.pop("proxy", None)
             out["pending_delegator_reward"] = None  # too many delegations to price each row
+        # the wallet's own node bond, straight from the contract by owner (also finds a node
+        # that is unbonding or missing from our node list)
+        own, opr = await own_task, await opr_task
+        bi = (((own or {}).get("details") or {}).get("bond_information")) or {}
+        pledge = _unym(((opr or {}).get("amount_staked") or {}).get("amount")) if isinstance(opr, dict) else None
+        if pledge is None and bi.get("original_pledge"):
+            pledge = _unym(bi["original_pledge"].get("amount"))
+        if pledge is not None or bi.get("node_id") is not None:
+            out["bond"] = {"node_id": bi.get("node_id"), "pledge": pledge,
+                           "reward": _unym(((opr or {}).get("amount_earned") or {}).get("amount")) if isinstance(opr, dict) else None,
+                           "unbonding": bool(bi.get("is_unbonding"))}
+        else:
+            out["bond"] = None
+        out["bond_unknown"] = own is None or opr is None  # LCD did not answer: a bond may be missing
+        vh = await vest_task
+        out["vesting_balance"], out["vesting_locked"] = vh if vh else (None, None)
+        out["vesting_unknown"] = vh is None
         # nodes this wallet OWNS (operator), each with its pending operator reward
         owned = [{"node_id": n.get("node_id"), "moniker": n.get("moniker"), "ip": n.get("ip"),
                   "mode": n.get("mode")} for n in nodes if n.get("owner") == address]
+        bnid = (out["bond"] or {}).get("node_id")
+        if bnid is not None and not any(o["node_id"] == bnid for o in owned):
+            n = by_id.get(bnid) or {}
+            owned.append({"node_id": bnid, "moniker": n.get("moniker"), "ip": n.get("ip"), "mode": n.get("mode")})
+        for o in owned:
+            if o["node_id"] == bnid:
+                o["pledge"] = out["bond"]["pledge"]
         out["operator_of"] = owned
         op_pend = 0.0
         if owned:

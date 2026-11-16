@@ -3048,13 +3048,19 @@ async def dp_info():
 
 
 @app.get("/api/wallet/{address}")
-async def wallet_info(address: str):
+async def wallet_info(address: str, fresh: int = 0):
     """Explorer view of any Nyx wallet: balance, delegations (with node names), operated
     nodes, pending operator reward, and categorized tx history (delegate/undelegate/
-    withdraw/send/receive)."""
+    withdraw/send/receive). `fresh=1` (sent right after the owner claims rewards in Keplr)
+    drops the cached view if it is older than a few seconds."""
     address = (address or "").strip()
     if not (address.startswith("n1") and 38 <= len(address) <= 70 and address.isalnum()):
         return JSONResponse({"error": "invalid Nyx address"}, status_code=400)
+    if fresh:
+        ent = _wallet_cache.get(address)
+        if ent and (time.time() - ent["ts"]) > 5:
+            _wallet_cache.pop(address, None)
+            _bal_cache.pop(address, None)
     try:
         return await _fetch_wallet(address)
     except Exception as e:

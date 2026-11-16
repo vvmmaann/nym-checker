@@ -4521,6 +4521,9 @@ async def _fetch_wallet(address):
         own_task = asyncio.ensure_future(_lcd_smart(client, {"get_owned_nym_node": {"address": address}}))
         opr_task = asyncio.ensure_future(_lcd_smart(client, {"get_pending_operator_reward": {"address": address}}))
         vest_task = asyncio.ensure_future(_vesting_held(client, address))
+        # pre-nym-node gateway bonds still sit in the contract (dozens of them) and are
+        # not covered by get_pending_operator_reward
+        gw_task = asyncio.ensure_future(_lcd_smart(client, {"get_owned_gateway": {"address": address}}))
         # delegations by this wallet (paged)
         dels, after = [], None
         for _ in range(10):
@@ -4584,10 +4587,14 @@ async def _fetch_wallet(address):
         if pledge is not None or bi.get("node_id") is not None:
             out["bond"] = {"node_id": bi.get("node_id"), "pledge": pledge,
                            "reward": _unym(((opr or {}).get("amount_earned") or {}).get("amount")) if isinstance(opr, dict) else None,
-                           "unbonding": bool(bi.get("is_unbonding"))}
+                           "unbonding": bool(bi.get("is_unbonding")),
+                           # bonded as a pre-nym-node mixnode: the operator query finds it, the nym-node one does not
+                           "legacy": bi.get("node_id") is None}
         else:
             out["bond"] = None
-        out["bond_unknown"] = own is None or opr is None  # LCD did not answer: a bond may be missing
+        gw = await gw_task
+        out["legacy_gateway_pledge"] = _unym((((gw or {}).get("gateway") or {}).get("pledge_amount") or {}).get("amount")) or 0.0
+        out["bond_unknown"] = own is None or opr is None or gw is None  # LCD did not answer: a bond may be missing
         vh = await vest_task
         out["vesting_balance"], out["vesting_locked"] = vh if vh else (None, None)
         out["vesting_unknown"] = vh is None

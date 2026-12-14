@@ -416,6 +416,16 @@ async def wallet_page(address:str):
     """Per-wallet explorer page (deep-link / new tab). Same index.html, JS bootstrap resolves it."""
     return FileResponse(STATIC_DIR/"index.html")
 
+@app.get("/families",include_in_schema=False)
+async def families_page():
+    """Node families list page. Same index.html, JS bootstrap resolves the route."""
+    return FileResponse(STATIC_DIR/"index.html")
+
+@app.get("/families/{family_id}",include_in_schema=False)
+async def family_page(family_id:str):
+    """Single node family page (deep-link / new tab). Same index.html, JS bootstrap resolves it."""
+    return FileResponse(STATIC_DIR/"index.html")
+
 @app.get("/plan",include_in_schema=False)
 async def plan_page():
     """Plan-your-node wizard page. Same index.html, JS handles state."""
@@ -1633,7 +1643,7 @@ STRESS_ANNOTATION_URL = os.environ.get("NYM_STRESS_URL", "https://validator.nymt
 STRESS_REFRESH_SEC = int(os.environ.get("NYM_STRESS_REFRESH_SEC", "900"))  # 15 min default
 STRESS_CONCURRENCY = int(os.environ.get("NYM_STRESS_CONCURRENCY", "24"))
 # Bulk economics for the Nymesis-style explorer table (opcost/margin/delegations/pledge), harvested
-# from the bonded API in a single call (side effect of _fetch_owners). node_id -> {opcost,margin,delegations,pledge}
+# from the bonded API in a single call (side effect of _fetch_owners). node_id -> {opcost,margin,delegations,pledge,stake}
 _bonded_econ = {}
 # Rewarded (active) set node ids, refreshed on a short TTL for the "ACTIVE" column.
 _rewarded_set = {"ids": set(), "epoch": None, "ts": 0}
@@ -1645,6 +1655,20 @@ _econ_bulk = {}   # node_id -> {"saturation": float|None, "total_stake": float|N
 _econ_bulk_meta = {"last_refresh": None, "total": 0, "error": None}
 ECON_BULK_REFRESH_SEC = int(os.environ.get("NYM_ECON_BULK_REFRESH_SEC", "1200"))  # 20 min
 ECON_BULK_CONCURRENCY = int(os.environ.get("NYM_ECON_BULK_CONCURRENCY", "10"))
+# --- Node families (on-chain operator groups, node-families contract) ---
+# The family list + current members + pending invitations come from nym-api, which caches the
+# contract joined with member stake. Past members are not in nym-api: they are read from the
+# contract itself (LCD smart query) per family, on demand, with a TTL.
+FAMILIES_URL = os.environ.get("NYM_FAMILIES_URL", "https://validator.nymtech.net/api/v1/node-families")
+FAMILIES_CONTRACT = os.environ.get("NYM_FAMILIES_CONTRACT",
+    "n1na0vys0z077hq3zrz6pfea85zgv8ks3t5zysdt6y38c87q045hnsyf2g5x")
+FAMILIES_REFRESH_SEC = int(os.environ.get("NYM_FAMILIES_REFRESH_SEC", "600"))  # 10 min
+FAMILY_PAST_TTL = int(os.environ.get("NYM_FAMILY_PAST_TTL", "600"))
+_families = {}         # family_id -> family as returned by nym-api
+_family_by_node = {}   # node_id -> {"id": family_id, "name": family name}
+_families_meta = {"last_refresh": None, "last_try": 0, "total": 0, "error": None}
+_families_lock = asyncio.Lock()
+_family_past_cache = {}  # family_id -> {"v": {"members": [...], "ok": bool}, "ts": epoch}
 
 # --- Economics / delegation graph (on-chain via Nyx LCD) ----------------------
 # Node economics (saturation, per-epoch reward, claimable operator reward, owner
@@ -2255,8 +2279,18 @@ async def check_node(request:Request,target:str=Query(...,max_length=MAX_TARGET_
                 result=await _check_ip(client,ip,hostname,ref)
                 _check_cache[ip]={"r":result,"ts":time.time()}
             if not result.get("error") or "not responding" not in str(result.get("error","")):
-                return JSONResponse(result)
-        return JSONResponse(result)  # return last failure
+                return JSONResponse(_with_family(result))
+        return JSONResponse(_with_family(result))  # return last failure
+
+def _with_family(result):
+    """Copy of a /api/check result with "family": {id,name} or None. Looked up at response time
+    (not stored in _check_cache), so it follows the 10-min family refresh. Dict lookups only."""
+    nid = result.get("node_id")
+    if nid is None:
+        ip = result.get("node_ip")
+        nid = next((n.get("node_id") for n in _nodes_mem["nodes"] if n.get("ip") == ip), None) if ip else None
+    fam = _family_by_node.get(nid) if nid is not None else None
+    return {**result, "family": dict(fam) if fam else None}
 
 @app.post("/api/check-batch")
 async def check_batch(request:Request,body:dict=Body(...)):
@@ -2541,6 +2575,7 @@ async def nymesis_table():
         se = _stress_cache.get(nid) or {}
         be = _bonded_econ.get(nid) or {}
         eb = _econ_bulk.get(nid) or {}
+        fam = _family_by_node.get(nid)
         vs = _build_version_response(n.get("version", ""), latest, prerelease).get("status", "unknown")
         rows.append({
             "node_id": nid,
@@ -2564,8 +2599,185 @@ async def nymesis_table():
             "owner_reward": eb.get("owner_reward"),
             "active": nid in active,
             "dp": bool(_dp_backed.get(nid)),
+            "family_id": fam["id"] if fam else None,
+            "family_name": fam["name"] if fam else None,
         })
     return {"count": len(rows), "rows": rows, "epoch": _rewarded_set.get("epoch"), "latest_version": latest}
+
+
+# ── Node families (operator groups from the node-families contract) ───────────
+_FAMILY_ROLE = {"mixnode": "mixnode", "entry-gateway": "entry", "exit-gateway": "exit"}
+
+
+def _median(vals):
+    vals = sorted(v for v in vals if v is not None)
+    if not vals:
+        return None
+    k = len(vals) // 2
+    return vals[k] if len(vals) % 2 else (vals[k - 1] + vals[k]) / 2
+
+
+def _network_stake_nym():
+    """Total stake over every bonded node (bond + delegations with rewards, from the bonded endpoint).
+    Same population and basis as nym-api's family total_stake, so family shares are comparable."""
+    return round(sum(e.get("stake") or 0 for e in _bonded_econ.values()), 2)
+
+
+def _family_members_view(fam, nodes_by_id, active_ids):
+    """Member rows of one family (nym-api stake joined with the caches /api/nymesis reads) + aggregates."""
+    rows = []
+    for m in (fam.get("members") or []):
+        try:
+            nid = int(m.get("node_id"))
+        except Exception:
+            continue
+        n = nodes_by_id.get(nid) or {}
+        si = m.get("stake_information") or {}
+        se = _stress_cache.get(nid) or {}
+        be = _bonded_econ.get(nid) or {}
+        eb = _econ_bulk.get(nid) or {}
+        rows.append({
+            "node_id": nid,
+            "joined_at": m.get("joined_at"),
+            "stake_nym": _unym((si.get("stake") or {}).get("amount")),
+            "bond_nym": _unym((si.get("bond") or {}).get("amount")),
+            "delegations_nym": _unym((si.get("delegations") or {}).get("amount")),
+            "delegators": si.get("delegators"),
+            "moniker": n.get("moniker") or None,
+            "identity_key": n.get("identity_key") or None,
+            "host": n.get("ip") or None,
+            "hostname": n.get("hostname") or None,
+            "role": _FAMILY_ROLE.get(n.get("mode")) if n else None,
+            "country": n.get("location") or None,
+            "version": n.get("version") or None,
+            "perf_24h": se.get("performance"),
+            "active": nid in active_ids,
+            "saturation": eb.get("saturation"),
+            "opcost_nym": be.get("opcost"),
+            "margin": be.get("margin"),
+        })
+    perfs = [r["perf_24h"] for r in rows if r["perf_24h"] is not None]
+    sats = [r["saturation"] for r in rows if r["saturation"] is not None]
+    countries, roles, versions = {}, {}, {}
+    for r in rows:
+        if r["country"]:
+            countries[r["country"]] = countries.get(r["country"], 0) + 1
+        rk = r["role"] or "unknown"
+        roles[rk] = roles.get(rk, 0) + 1
+        vk = r["version"] or "unknown"
+        versions[vk] = versions.get(vk, 0) + 1
+    agg = {
+        "active": sum(1 for r in rows if r["active"]),
+        "avg_perf": round(sum(perfs) / len(perfs), 4) if perfs else None,
+        "median_margin": _median([r["margin"] for r in rows]),
+        "median_opcost_nym": _median([r["opcost_nym"] for r in rows]),
+        "sat_min": min(sats) if sats else None,
+        "sat_median": _median(sats),
+        "sat_max": max(sats) if sats else None,
+        "countries": countries,
+        "roles": roles,
+        "versions": versions,
+    }
+    return rows, agg
+
+
+def _family_stake(fam, network_stake):
+    tsn = _unym((fam.get("total_stake") or {}).get("amount")) or 0.0
+    return tsn, (round(tsn / network_stake, 6) if network_stake else None)
+
+
+async def _ensure_families():
+    """Cold start: the endpoints fetch once on demand if the bg refresh has not filled the cache yet
+    (at most one attempt per 60 s, so a nym-api outage cannot stall every request)."""
+    if _families_meta["last_refresh"] is not None:
+        return
+    async with _families_lock:
+        if _families_meta["last_refresh"] is not None or time.time() - _families_meta["last_try"] < 60:
+            return
+        try:
+            await _fetch_families(timeout=10)  # a request is waiting: fail fast, the bg refresh retries with 30 s
+        except Exception as e:
+            _families_meta["error"] = str(e)[:200]
+
+
+@app.get("/api/families")
+async def families_list():
+    """All node families with member counts, stake and aggregates, sorted by total stake desc."""
+    await _ensure_families()
+    if _families_meta["last_refresh"] is None:
+        return JSONResponse({"error": "families not loaded yet"}, status_code=503)
+    nodes_by_id = {n.get("node_id"): n for n in await _cnodes() if n.get("node_id") is not None}
+    active_ids = await _get_rewarded_set()
+    net = _network_stake_nym()
+    out = []
+    for fid, f in _families.items():
+        rows, agg = _family_members_view(f, nodes_by_id, active_ids)
+        tsn, share = _family_stake(f, net)
+        out.append({
+            "id": fid,
+            "name": f.get("name") or "",
+            "description": f.get("description") or "",
+            "owner": f.get("owner") or "",
+            "created_at": f.get("created_at"),
+            "members": len(rows),
+            "active": agg["active"],
+            "total_stake_nym": tsn,
+            "stake_share": share,
+            "avg_perf": agg["avg_perf"],
+            "countries": len(agg["countries"]),
+            "roles": agg["roles"],
+        })
+    out.sort(key=lambda x: (-x["total_stake_nym"], x["id"]))
+    lr = _families_meta["last_refresh"]
+    return {"updated": int(lr) if lr else None, "network_stake_nym": net, "families": out}
+
+
+@app.get("/api/families/{family_id}")
+async def family_detail(family_id: int):
+    """One node family: members joined with node data, pending invitations, past members, aggregates."""
+    await _ensure_families()
+    if _families_meta["last_refresh"] is None:
+        return JSONResponse({"error": "families not loaded yet"}, status_code=503)
+    f = _families.get(family_id)
+    if not f:
+        return JSONResponse({"error": "family not found"}, status_code=404)
+    nodes_by_id = {n.get("node_id"): n for n in await _cnodes() if n.get("node_id") is not None}
+    active_ids = await _get_rewarded_set()
+    rows, agg = _family_members_view(f, nodes_by_id, active_ids)
+    tsn, share = _family_stake(f, _network_stake_nym())
+    now = time.time()
+    pending = []
+    for inv in (f.get("pending_invitations") or []):
+        if not isinstance(inv, dict):
+            continue
+        p = dict(inv)
+        try:
+            p["moniker"] = (nodes_by_id.get(int(inv.get("node_id"))) or {}).get("moniker") or None
+        except Exception:
+            p["moniker"] = None
+        exp = _iso_to_unix(inv.get("expires_at"))
+        p["expired"] = (exp < now) if exp is not None else None
+        pending.append(p)
+    past = await _fetch_family_past(family_id, _iso_to_unix(f.get("created_at")))
+    past_rows = []
+    for pm in past["members"]:
+        past_rows.append({**pm, "moniker": (nodes_by_id.get(pm["node_id"]) or {}).get("moniker") or None})
+    return {
+        "id": family_id,
+        "name": f.get("name") or "",
+        "description": f.get("description") or "",
+        "owner": f.get("owner") or "",
+        "created_at": f.get("created_at"),
+        "average_node_age": f.get("average_node_age"),
+        "average_node_age_secs": _humantime_secs(f.get("average_node_age")),
+        "total_stake_nym": tsn,
+        "stake_share": share,
+        "members": rows,
+        "pending_invitations": pending,
+        "past_members": past_rows,
+        "past_members_error": not past["ok"],
+        "agg": agg,
+    }
 
 _nodes_mem={"nodes":[],"ts":0,"file_ts":0}
 async def _cnodes():
@@ -2610,6 +2822,9 @@ async def _fetch_owners(client):
             e["opcost"] = _unym((cp.get("interval_operating_cost") or {}).get("amount"))
             e["delegations"] = rd.get("unique_delegations")
             e["pledge"] = _unym((bi.get("original_pledge") or {}).get("amount"))
+            # bond + delegations with rewards: the basis of nym-api's family total_stake
+            try: e["stake"] = round((float(rd.get("operator")) + float(rd.get("delegates"))) / UNYM, 6)
+            except Exception: e["stake"] = None
             econ[nid] = e
     except Exception as e:
         print("[!] Fetch owners: " + str(e))
@@ -2877,6 +3092,7 @@ async def lifespan(app):
     _bg_tasks.append(asyncio.create_task(_bg_analytics_backfill()))
     _bg_tasks.append(asyncio.create_task(_bg_refresh_dp()))
     _bg_tasks.append(asyncio.create_task(_bg_tx_reindex()))
+    _bg_tasks.append(asyncio.create_task(_bg_refresh_families()))
     yield
     for t in _bg_tasks:
         t.cancel()
@@ -3723,6 +3939,176 @@ async def _bg_refresh_econ_bulk():
             _econ_bulk_meta["error"] = str(e)[:200]
             print(f"[!] Econ-bulk refresh error: {e}")
         await asyncio.sleep(ECON_BULK_REFRESH_SEC)
+
+
+def _iso_to_unix(s):
+    """RFC3339 string from nym-api ("2026-07-08T07:29:14Z") -> unix seconds, or None."""
+    try:
+        return datetime.fromisoformat(str(s).replace("Z", "+00:00")).timestamp()
+    except Exception:
+        return None
+
+
+def _unix_to_iso(ts):
+    """Contract block time (unix seconds) -> the same RFC3339 form nym-api uses, or None."""
+    try:
+        return datetime.fromtimestamp(int(ts), tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    except Exception:
+        return None
+
+
+# humantime (Rust) unit lengths, as nym-api serialises average_node_age ("2years 30days 6h 44m 11s")
+_HUMANTIME_UNITS = {"years": 31557600, "year": 31557600, "y": 31557600,
+                    "months": 2630016, "month": 2630016, "M": 2630016,
+                    "weeks": 604800, "week": 604800, "w": 604800,
+                    "days": 86400, "day": 86400, "d": 86400,
+                    "hours": 3600, "hour": 3600, "hr": 3600, "hrs": 3600, "h": 3600,
+                    "minutes": 60, "minute": 60, "min": 60, "mins": 60, "m": 60,
+                    "seconds": 1, "second": 1, "sec": 1, "secs": 1, "s": 1,
+                    "ms": 0.001, "us": 0.000001, "ns": 0.000000001}
+
+
+def _humantime_secs(s):
+    if not isinstance(s, str) or not s.strip():
+        return None
+    total = 0.0
+    for num, unit in re.findall(r"(\d+)\s*([A-Za-z]+)", s):
+        mult = _HUMANTIME_UNITS.get(unit)
+        if mult is None:
+            return None
+        total += int(num) * mult
+    return int(total)
+
+
+def _family_text(s):
+    """Family name/description are owner-set on-chain strings: the contract checks only length and
+    name uniqueness after ASCII-alnum normalisation, so drop control and format characters (Cc, Cf:
+    bidi overrides/isolates, zero-width marks) that could make one family render as another."""
+    import unicodedata
+    if not isinstance(s, str):
+        return s
+    return "".join(ch for ch in s if unicodedata.category(ch) not in ("Cc", "Cf"))
+
+
+async def _fetch_families(timeout=30):
+    """All families from nym-api (paged, page index starts at 0). The caches are replaced only after
+    every page arrived, so a failed refresh keeps the previous snapshot."""
+    _families_meta["last_try"] = time.time()
+    fams = {}
+    async with httpx.AsyncClient(timeout=timeout) as c:
+        page = 0
+        while page < 100:
+            r = await c.get(FAMILIES_URL, params={"page": page, "per_page": 100},
+                            headers={"User-Agent": "nym-checker/1.0"})
+            r.raise_for_status()
+            j = r.json() or {}
+            data = j.get("data") or []
+            for f in data:
+                if not isinstance(f, dict):
+                    continue
+                try:
+                    fid = int(f.get("id"))
+                except Exception:
+                    continue
+                f["name"] = _family_text(f.get("name"))
+                f["description"] = _family_text(f.get("description"))
+                fams[fid] = f
+            total = (j.get("pagination") or {}).get("total") or 0
+            page += 1
+            if not data or len(fams) >= total:
+                break
+    if not fams and _families:
+        # families are never deleted except by disbanding one at a time, so an empty answer
+        # after a non-empty one is a nym-api hiccup, not real state: keep the old snapshot
+        raise RuntimeError("nym-api returned no families")
+    by_node = {}
+    for fid, f in fams.items():
+        for m in (f.get("members") or []):
+            try:
+                by_node[int(m.get("node_id"))] = {"id": fid, "name": f.get("name") or ""}
+            except Exception:
+                continue
+    _families.clear(); _families.update(fams)
+    _family_by_node.clear(); _family_by_node.update(by_node)
+    _families_meta["last_refresh"] = time.time(); _families_meta["total"] = len(fams); _families_meta["error"] = None
+    return len(fams)
+
+
+async def _bg_refresh_families():
+    await asyncio.sleep(15)  # let the node cache warm first
+    while True:
+        try:
+            count = await _fetch_families()
+            print(f"[*] Node families refreshed: {count} families, {len(_family_by_node)} member nodes")
+        except Exception as e:
+            _families_meta["error"] = str(e)[:200]
+            print(f"[!] Node families refresh error: {e}")
+        await asyncio.sleep(FAMILIES_REFRESH_SEC)
+
+
+async def _families_contract_paged(client, query_name, family_id, key, max_pages=20):
+    """Page a per-family listing of the node-families contract (limit 100 = contract max).
+    Returns the concatenated items, or None if any page failed."""
+    out = []
+    cursor = None
+    for _ in range(max_pages):
+        q = {"family_id": family_id, "limit": 100}
+        if cursor is not None:
+            q["start_after"] = cursor
+        d = await _lcd_smart(client, {query_name: q}, contract=FAMILIES_CONTRACT)
+        if not isinstance(d, dict):
+            return None
+        items = d.get(key) or []
+        out.extend(x for x in items if isinstance(x, dict))
+        cursor = d.get("start_next_after")
+        if len(items) < 100 or cursor is None:
+            break
+    return out
+
+
+async def _fetch_family_past(family_id, created_unix=None):
+    """Past members of a family, from the contract: [{node_id, joined_at, left_at}], cached FAMILY_PAST_TTL.
+    The contract's past-member record holds only removed_at. joined_at is derived: a node joins
+    either as the founding node at family creation or by accepting an invitation (archived as
+    Accepted{at}), so it is the latest Accepted.at <= removed_at, else the family's created_at.
+    Returns {"members": [...], "ok": bool}; on an LCD failure a stale copy is served if there is one.
+    Failures are cached for 60 s (stale copy or empty), so a dead LCD stalls one request a minute, not each."""
+    ent = _family_past_cache.get(family_id)
+    if ent and (time.time() - ent["ts"]) < FAMILY_PAST_TTL:
+        return ent["v"]
+    retry_ts = time.time() - FAMILY_PAST_TTL + min(60, FAMILY_PAST_TTL)  # cache entry that expires in 60 s
+    async with httpx.AsyncClient(timeout=5) as c:
+        past, invs = await asyncio.gather(
+            _families_contract_paged(c, "get_past_members_for_family_paged", family_id, "members"),
+            _families_contract_paged(c, "get_past_invitations_for_family_paged", family_id, "invitations"),
+        )
+    if past is None:
+        v = ent["v"] if ent else {"members": [], "ok": False}
+        _family_past_cache[family_id] = {"v": v, "ts": retry_ts}
+        return v
+    accepted = {}
+    for inv in (invs or []):
+        at = ((inv.get("status") or {}).get("accepted") or {}).get("at")
+        nid = (inv.get("invitation") or {}).get("node_id")
+        if at is not None and nid is not None:
+            accepted.setdefault(nid, []).append(at)
+    rows = []
+    for pm in past:
+        nid = pm.get("node_id")
+        removed = pm.get("removed_at")
+        if nid is None:
+            continue
+        joined = None
+        if invs is not None and removed is not None:
+            prior = [a for a in accepted.get(nid, []) if a <= removed]
+            joined = max(prior) if prior else created_unix
+        rows.append({"node_id": nid, "joined_at": _unix_to_iso(joined) if joined is not None else None,
+                     "left_at": _unix_to_iso(removed)})
+    rows.sort(key=lambda r: r["left_at"] or "", reverse=True)
+    v = {"members": rows, "ok": True}
+    # without the invitations joined_at is unknown: keep it only 60 s, then retry
+    _family_past_cache[family_id] = {"v": v, "ts": time.time() if invs is not None else retry_ts}
+    return v
 
 
 def _build_stress_response(node_id):

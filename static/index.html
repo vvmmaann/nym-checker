@@ -46,6 +46,18 @@ body.nymesis .nymtitle{font-family:'Press Start 2P',monospace!important;font-siz
 .nymrow:hover{background:var(--tbl-hover)}
 body[data-theme="dark"] .nymtbl{--tbl-thbg:#1E2028;--tbl-thtx:#9CA3AF;--tbl-thhv:#262A33;--tbl-thhvtx:#00E599;--tbl-tdtx:#D6D9E0;--tbl-bd:#23262E;--tbl-bd2:#2A2D35;--tbl-hover:#191C22}
 body[data-theme="light"] .nymtbl{--tbl-thbg:#E0DED4;--tbl-thtx:#54544C;--tbl-thhv:#D7D4CA;--tbl-thhvtx:#007A50;--tbl-tdtx:#2C2C26;--tbl-bd:#DAD7CD;--tbl-bd2:#CFCCC2;--tbl-hover:#ECE9E0}
+/* families tables: same palette tokens as the explorer table, own class so the explorer's mobile column/keyboard rules don't apply */
+.famtbl{--tbl-thbg:#efe4c8;--tbl-thtx:#6b5a3a;--tbl-thhv:#e8dcbe;--tbl-thhvtx:#a8760f;--tbl-tdtx:#3a3020;--tbl-bd:#ece0c4;--tbl-bd2:#d9c9a0;--tbl-hover:#f6eed6;border-collapse:collapse;width:100%;font-family:'Fira Code',monospace;font-variant-numeric:tabular-nums}
+body[data-theme="dark"] .famtbl{--tbl-thbg:#1E2028;--tbl-thtx:#9CA3AF;--tbl-thhv:#262A33;--tbl-thhvtx:#00E599;--tbl-tdtx:#D6D9E0;--tbl-bd:#23262E;--tbl-bd2:#2A2D35;--tbl-hover:#191C22}
+body[data-theme="light"] .famtbl{--tbl-thbg:#E0DED4;--tbl-thtx:#54544C;--tbl-thhv:#D7D4CA;--tbl-thhvtx:#007A50;--tbl-tdtx:#2C2C26;--tbl-bd:#DAD7CD;--tbl-bd2:#CFCCC2;--tbl-hover:#ECE9E0}
+.famtbl th{position:sticky;top:0;background:var(--tbl-thbg);color:var(--tbl-thtx);font-size:10px;text-transform:uppercase;letter-spacing:.5px;padding:9px 10px;text-align:left;white-space:nowrap;border-bottom:2px solid var(--tbl-bd2);user-select:none;z-index:1}
+.famtbl th[onclick]{cursor:pointer}
+.famtbl th[onclick]:hover{color:var(--tbl-thhvtx);background:var(--tbl-thhv)}
+.famtbl td{padding:7px 10px;font-size:12px;color:var(--tbl-tdtx);border-bottom:1px solid var(--tbl-bd);white-space:nowrap}
+.famtbl tbody tr:last-child td{border-bottom:none}
+.famtbl tr.famrow{cursor:pointer}
+.famtbl tr.famrow:hover{background:var(--tbl-hover)}
+.famtbl .r{text-align:right}
 /* ---- redesign foundation: accessibility + motion + brand glitch ---- */
 :where(a,button,select,input,[onclick],[tabindex],summary,tr.nymrow,.nymtbl th):focus-visible{
   outline:2px solid #38BDF8 !important;outline-offset:2px}
@@ -1059,6 +1071,8 @@ var _nymF={active:false,dp:false,outdated:false};
 var _nymOpen=null,_nymDetail={};
 var batchSelected={};
 var popupResult=null;
+// Node families page (/families, /families/{id}): list cache + the open family
+var famList=null,famListMeta=null,famListAt=0,famLoading=false,famErr=false,famQuery='',famSort={key:'total_stake_nym',dir:-1},famSelected=null,famDetail=null,famMSort={key:'stake_nym',dir:-1},_famSeq=0;
 var BATCH_MAX=35;
 function isMobile(){return window.innerWidth<=640;}
 function nymScrollLock(){var o=false,a=['stakemodal','recmodal','embedmodal','popup'];for(var i=0;i<a.length;i++){var e=document.getElementById(a[i]);if(e&&e.innerHTML.trim()!==''){o=true;break;}}var h=document.documentElement,b=document.body;h.style.overflow=o?'hidden':'';b.style.overflow=o?'hidden':'';h.style.overscrollBehavior=o?'none':'';}
@@ -1432,6 +1446,7 @@ function renderRecommendModal(){
 function setType(v){filterMode=(!v||v==='all')?null:v;selected=null;walletSelected=null;walletDetail=null;operatorSelected=null;providerSelected=null;deploySelected=null;page='nodes';history.replaceState(null,'','/');renderHeader();renderContent();}
 function nymOnSearch(v){
   v=(v||'').trim();var _pg=page;
+  if(page==='families')famLeave();
   if(/^n1[a-z0-9]{37,}$/i.test(v)){openWallet(v);return;}
   query=v;selected=null;walletSelected=null;walletDetail=null;_navReturn=null;batchResults=null;batchChecking=false;batchSelected={};showLimit=50;operatorSelected=null;operatorDetail=null;providerSelected=null;providerDetail=null;deploySelected=null;deployDetail=null;page='nodes';history.replaceState(null,'',v?('/?q='+encodeURIComponent(v)):'/');renderContent();if(_pg!=='nodes'){renderHeader();var _si=document.getElementById('si');if(_si){_si.focus();try{_si.setSelectionRange(_si.value.length,_si.value.length);}catch(e){}}}
 }
@@ -1459,7 +1474,7 @@ function renderHeader(){
     +'<option value="entry-gateway"'+(filterMode==='entry-gateway'?' selected':'')+'>'+(t.entry||'Entry GW')+'</option>'
     +'<option value="exit-gateway"'+(filterMode==='exit-gateway'?' selected':'')+'>'+(t.exit||'Exit GW')+'</option></select>';
   var _leftGrp='<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">'+(page==='nodes'?_typeSel:'')+ftab('⚡ '+(t.stakeTab||'Stake'),false,"nymOpenRecommend()",A().success)+'</div>';
-  var _rightGrp='<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">'+ftab((t.network||'Network'),page==='network',"setPage('network')",A().success)+ftab((t.insights||'Insights'),page==='insights',"setPage('insights')",A().warn)+ftab((t.planTab||'Plan'),page==='plan',"setPage('plan')",A().info)+ftab('📘 '+(t.guideTab||'Guide'),false,"location.href='/guide'",A().success)+(page==='nodes'?ftab('⊞ '+(explorerView?(t.listView||'List'):(t.tblView||'Table')),explorerView,"toggleExplorer()",A().roleMix):'')+(page==='nodes'?ftab('⧉ '+(t.embedBtn||'Embed'),false,"nymOpenEmbed()",A().info):'')+'</div>';
+  var _rightGrp='<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">'+ftab((t.network||'Network'),page==='network',"setPage('network')",A().success)+ftab((t.insights||'Insights'),page==='insights',"setPage('insights')",A().warn)+ftab((t.famTab||'Families'),page==='families',"setPage('families')",A().roleMix)+ftab((t.planTab||'Plan'),page==='plan',"setPage('plan')",A().info)+ftab('📘 '+(t.guideTab||'Guide'),false,"location.href='/guide'",A().success)+(page==='nodes'?ftab('⊞ '+(explorerView?(t.listView||'List'):(t.tblView||'Table')),explorerView,"toggleExplorer()",A().roleMix):'')+(page==='nodes'?ftab('⧉ '+(t.embedBtn||'Embed'),false,"nymOpenEmbed()",A().info):'')+'</div>';
   h+='<div style="display:flex;gap:10px;margin-bottom:10px;flex-wrap:wrap;align-items:center;justify-content:space-between">'+_leftGrp+_rightGrp+'</div>';
   h+='<div style="background:'+c.bg2+';border:1px solid '+c.brd+';border-radius:10px;padding:4px"><input id="si" type="text" aria-label="'+(t.ariaSearch||'Search nodes by IP, moniker, identity or wallet')+'" placeholder="'+(t.phWallet||'IP, hostname, moniker, node id, or n1… wallet')+'" style="width:100%;background:none;border:none;outline:none;padding:10px 12px;color:'+c.tx+';font-family:JetBrains Mono,monospace;font-size:13px"></div>';
   h+='<div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px"><div id="countline" style="font-size:10px;color:'+c.tx4+';font-family:JetBrains Mono,monospace"></div>'+(latestVer?'<div style="font-size:10px;font-family:JetBrains Mono,monospace;color:'+(dark?'#00E599':'#007A50')+';background:'+(dark?'#00E599':'#007A50')+'12;border:1px solid '+(dark?'#00E599':'#007A50')+'30;border-radius:5px;padding:2px 8px">'+(t.latestBadge||'latest')+': v'+esc(latestVer)+'</div>':'')+'</div></div>';
@@ -1484,7 +1499,7 @@ function renderNymesisChrome(t,c){
   h+='<div onclick="setPage(\'nodes\')" style="display:flex;align-items:center;gap:8px;cursor:pointer"><span class="material-icons" style="color:#1af0dc;font-size:22px;text-shadow:1px 1px 0 rgba(0,0,0,.12)">hub</span><span class="nymwordmark" style="font-size:'+(mob?'12px':'15px')+'">NYM<span style="color:#a8760f">CHK</span></span></div>';
   h+='<div style="display:flex;align-items:center;gap:2px;margin-left:4px">';
   var nav=function(icon,pg,title){var on=(page===pg);return '<span onclick="setPage(\''+pg+'\')" title="'+title+'" class="material-icons" style="font-size:20px;padding:7px;border-radius:7px;cursor:pointer;color:'+(on?'#a8760f':'#6d5c3b')+';background:'+(on?'rgba(255,205,39,.25)':'transparent')+'">'+icon+'</span>';};
-  h+=nav('home','nodes','Nodes')+nav('insights','insights','Insights')+nav('public','network','Network')+nav('explore','plan','Plan')+'<a href="/guide" title="'+(((T[lang]||T.en).guideTab)||'Guide')+'" class="material-icons" style="font-size:20px;padding:7px;border-radius:7px;cursor:pointer;color:#6d5c3b;text-decoration:none">menu_book</a>';
+  h+=nav('home','nodes','Nodes')+nav('insights','insights','Insights')+nav('public','network','Network')+nav('groups','families',esc(t.famTab||'Families'))+nav('explore','plan','Plan')+'<a href="/guide" title="'+(((T[lang]||T.en).guideTab)||'Guide')+'" class="material-icons" style="font-size:20px;padding:7px;border-radius:7px;cursor:pointer;color:#6d5c3b;text-decoration:none">menu_book</a>';
   h+='</div>';
   h+='<div style="margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end">';
   h+='<span class="nym-price" id="nym-price" style="background:#fff;border:1px solid #d9c9a0;color:#6b5a3a">NYM <span class="nym-price-val" style="color:#3a3020">...</span></span>';
@@ -1609,7 +1624,7 @@ function nymDetailHtml(r,t,c){
   var nid=r.node_id,dd=_nymDetail[nid]||{},e=dd.economics||{};
   var pctv=function(v){return v==null?'<span style="color:#c0ab7c">·</span>':'<span style="color:'+sc(v*100)+'">'+Math.round(v*100)+'%</span>';};
   var h='<div style="padding:16px 18px;border-top:3px solid #e0a11a">';
-  h+='<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap"><span style="font-size:15px;font-weight:700;color:#2b2417">'+(r.country?flag(r.country)+' ':'')+esc(r.moniker||r.ip)+'</span>'+nymRole(r.mode)+(r.dp?'<span style="background:#ffcd27;color:#5a4410;font-size:9px;font-weight:700;padding:2px 6px;border-radius:4px">TEAM</span>':'')+'<span style="font-family:Fira Code,monospace;font-size:11px;color:#6d5c3b">#'+nid+' · '+esc(r.ip)+'</span><span onclick="event.stopPropagation();nymOpenRow('+nid+',\''+esc(r.ip)+'\')" class="material-icons" style="margin-left:auto;cursor:pointer;color:#6d5c3b;font-size:20px">close</span></div>';
+  h+='<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap"><span style="font-size:15px;font-weight:700;color:#2b2417">'+(r.country?flag(r.country)+' ':'')+esc(r.moniker||r.ip)+'</span>'+nymRole(r.mode)+(r.dp?'<span style="background:#ffcd27;color:#5a4410;font-size:9px;font-weight:700;padding:2px 6px;border-radius:4px">TEAM</span>':'')+(r.family_id!=null?famChip(r.family_id,r.family_name):'')+'<span style="font-family:Fira Code,monospace;font-size:11px;color:#6d5c3b">#'+nid+' · '+esc(r.ip)+'</span><span onclick="event.stopPropagation();nymOpenRow('+nid+',\''+esc(r.ip)+'\')" class="material-icons" style="margin-left:auto;cursor:pointer;color:#6d5c3b;font-size:20px">close</span></div>';
   h+='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:var(--sp-2);margin-bottom:12px">';
   h+=nymStat('24h Perf',pctv(r.perf),'',null);
   h+=nymStat('Config',pctv(r.config),'',null);
@@ -1716,7 +1731,7 @@ function renderNymesisDetail(r,t,c){
   h+='<div onclick="goBack()" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:#6d5c3b;font-family:Fira Code,monospace;font-size:12px;padding:12px 0"><span class="material-icons" style="font-size:18px">arrow_back</span>'+(t.back||'Back')+'</div>';
   h+='<div style="background:#fff;border:1px solid #d9c9a0;border-radius:12px;padding:16px 18px;margin-bottom:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">';
   h+='<div style="width:52px;height:52px;border-radius:10px;background:'+sc(s)+'22;border:2px solid '+sc(s)+';display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;color:'+sc(s)+';font-family:Fira Code,monospace;flex-shrink:0">'+s+'</div>';
-  h+='<div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:17px;font-weight:700;color:#2b2417">'+(loc?flag(loc)+' ':'')+esc(moniker)+'</span>'+nymRole(role)+(e.dp_backed?'<span style="background:#ffcd27;color:#5a4410;font-size:9px;font-weight:700;padding:2px 6px;border-radius:4px">TEAM</span>':'')+'</div>';
+  h+='<div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:17px;font-weight:700;color:#2b2417">'+(loc?flag(loc)+' ':'')+esc(moniker)+'</span>'+nymRole(role)+(e.dp_backed?'<span style="background:#ffcd27;color:#5a4410;font-size:9px;font-weight:700;padding:2px 6px;border-radius:4px">TEAM</span>':'')+famChipFor(r)+'</div>';
   h+='<div style="font-family:Fira Code,monospace;font-size:11px;color:#6d5c3b;margin-top:3px">#'+esc(String(r.node_id||'?'))+' · '+esc(r.node_ip||'')+(r.hostname?' · '+esc(r.hostname):'')+'</div></div>';
   if(r.owner)h+='<a onclick="openWallet(\''+esc(r.owner)+'\')" title="Operator wallet" class="material-icons" style="color:#00adef;cursor:pointer;font-size:22px;padding:5px">account_balance_wallet</a>';
   h+='</div>';
@@ -1759,7 +1774,7 @@ function nymSafe(key,fn){if(!_tapBusy()){fn();return;}if(!(key in _tapQ))_tapQn.
 document.addEventListener('pointerdown',function(){_tapDown=true;},true);
 ['pointerup','pointercancel'].forEach(function(ev){document.addEventListener(ev,function(){_tapDown=false;_tapUntil=Date.now()+450;setTimeout(_tapFlush,480);},true);});
 var _detState={vid:null};
-function _detViewId(){return theme+'|'+page+'|'+((selected&&selected.node_ip)||'')+'|'+(walletSelected||'')+'|'+(operatorSelected||'')+'|'+(providerSelected||'')+'|'+(deploySelected||'');}
+function _detViewId(){return theme+'|'+page+'|'+((selected&&selected.node_ip)||'')+'|'+(walletSelected||'')+'|'+(operatorSelected||'')+'|'+(providerSelected||'')+'|'+(deploySelected||'')+'|'+(famSelected==null?'':famSelected);}
 function _detKeys(el){var out=[],seen={},ds=el.querySelectorAll('details');for(var i=0;i<ds.length;i++){var sm=ds[i].querySelector('summary');var k=(sm?sm.textContent:'').replace(/[0-9.,·%+\-]/g,'').replace(/\s+/g,' ').trim().slice(0,40);seen[k]=(seen[k]||0)+1;out.push([k+'#'+seen[k],ds[i]]);}return out;}
 function _detCapture(el){var m={},ks=_detKeys(el);for(var i=0;i<ks.length;i++)m[ks[i][0]]=ks[i][1].open;return m;}
 function _detRestore(el,m){if(!m)return;var ks=_detKeys(el);for(var i=0;i<ks.length;i++){if(ks[i][0] in m)ks[i][1].open=m[ks[i][0]];}}
@@ -1780,6 +1795,7 @@ function _renderContentInner(){
   if(theme==='nymesis'&&selected&&selected.node_ip){renderNymesisDetail(selected,t,c);return;}
   if(walletSelected){var elw=document.getElementById('content');if(elw)elw.innerHTML=renderWalletDetailHtml(t,c);return;}
   if(operatorSelected){var el=document.getElementById('content');if(el)el.innerHTML=renderOperatorDetailHtml(t,c);return;}
+  if(page==='families'){renderFamiliesPage(t,c);return;}
   if(page==='network'){renderNetworkPage(t,c);return;}
   if(page==='insights'){renderInsightsPage(t,c);return;}
   if(page==='plan'){renderPlanPage(t,c);return;}
@@ -2482,7 +2498,7 @@ function renderDetailCard(r,t,c,key,compact){
     return h;
   }
   h+='<div style="background:'+c.bg2+';border:1px solid '+c.brd+';border-radius:12px;padding:18px 20px;display:flex;align-items:center;gap:16px;margin-bottom:12px"><div style="position:relative;width:64px;height:64px;flex-shrink:0"><svg width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="none" stroke="'+c.bg3+'" stroke-width="5"/><circle cx="32" cy="32" r="28" fill="none" stroke="'+scc+'" stroke-width="5" stroke-dasharray="'+Math.round(175.9*s/100)+' 175.9" stroke-linecap="round" transform="rotate(-90 32 32)"/></svg><div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;color:'+scc+'">'+s+'</div></div>';
-  h+='<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:15px;color:'+c.tx+';overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+(fl?fl+' ':'')+esc(r.description?r.description.moniker:r.node_ip)+'</div><div style="font-size:11px;color:'+c.tx3+';font-family:JetBrains Mono,monospace;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(r.node_ip)+(r.hostname?' &middot; '+esc(r.hostname):'')+'</div><div style="display:flex;gap:5px;margin-top:6px;flex-wrap:wrap">'+(r.mode?badge(r.mode,MC[r.mode]||c.tx3):'')+(r.wireguard_enabled?badge('WG','#A78BFA'):'')+(loc?badge(loc,c.tx3):'')+'</div></div></div>';
+  h+='<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:15px;color:'+c.tx+';overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+(fl?fl+' ':'')+esc(r.description?r.description.moniker:r.node_ip)+'</div><div style="font-size:11px;color:'+c.tx3+';font-family:JetBrains Mono,monospace;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(r.node_ip)+(r.hostname?' &middot; '+esc(r.hostname):'')+'</div><div style="display:flex;gap:5px;margin-top:6px;flex-wrap:wrap">'+(r.mode?badge(r.mode,MC[r.mode]||c.tx3):'')+(r.wireguard_enabled?badge('WG','#A78BFA'):'')+(loc?badge(loc,c.tx3):'')+famChipFor(r)+'</div></div></div>';
   h+=identityRow(r.identity_key,c);
   if(r.node_id){h+='<div style="margin-bottom:12px"><button onclick="nymOpenStake('+r.node_id+',\''+esc(r.node_ip)+'\','+((r.economics&&r.economics.saturation!=null)?r.economics.saturation:'null')+','+((r.economics&&r.economics.total_stake!=null)?r.economics.total_stake:'null')+')" style="background:#00E599;border:none;border-radius:var(--r-2);padding:11px 20px;color:#04120C;font-size:14px;font-weight:700;cursor:pointer;font-family:Outfit,sans-serif;display:inline-flex;align-items:center;gap:6px;box-shadow:0 3px 12px rgba(0,229,153,.35)">⚡ '+(t.stakeBtn||'Delegate / Stake to this node')+'</button></div>';}
   if(r.node_ip){var _nacc=(theme==='nymesis'?'#a8760f':'#38BDF8');h+='<div style="margin-bottom:12px"><a href="https://t.me/nyminodebot?start=add_'+esc(r.node_ip).split('.').join('-')+'" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;background:#182a35;border:1.5px solid #29799e;border-radius:var(--r-2);padding:9px 15px;color:#38BDF8;font-size:12px;font-weight:700;font-family:Outfit,sans-serif;text-decoration:none;box-shadow:0 1px 2px #38bdf822"><span class="material-icons" style="font-size:16px">notifications_active</span> '+(t.watchNodeNymi||'Watch this node with Nymi').replace('Nymi',nymiWord())+'</a></div>';}
@@ -2727,8 +2743,8 @@ function doCheck(ip){var _my=++_chkSeq;_navReturn=walletSelected?{t:'wallet',a:w
   fetch('/api/history/'+encodeURIComponent(d.node_ip||ip)+'?days=30').then(function(r){return r.json();}).then(function(hd){if(selected&&(selected.node_ip||'')===(d.node_ip||ip)){selected.history=hd.snapshots||[];renderContent();}}).catch(function(){});
   hydrateNode(selected,function(){return selected;},function(){nymSafe('rc',renderContent);});}).catch(function(e){if(_my!==_chkSeq)return;if(!_chkStill(ip)){checking=false;return;}selected={error:String(e),node_ip:ip,score:{total:0}};checking=false;renderHeader();renderContent();});}
 
-function goBack(){if(_navReturn&&_navReturn.t==='wallet'){var a=_navReturn.a;_navReturn=null;selected=null;openWallet(a);return;}selected=null;history.replaceState(null,'','/');renderContent();}
-function goHome(){filterMode=null;selected=null;walletSelected=null;walletDetail=null;_navReturn=null;batchResults=null;batchChecking=false;batchSelected={};operatorSelected=null;operatorDetail=null;providerSelected=null;providerDetail=null;deploySelected=null;deployDetail=null;showLimit=50;page='nodes';history.replaceState(null,'','/');renderContent();}
+function goBack(){if(_navReturn&&_navReturn.t==='wallet'){var a=_navReturn.a;_navReturn=null;selected=null;openWallet(a);return;}if(_navReturn&&_navReturn.t==='family'){var fi=_navReturn.id;_navReturn=null;selected=null;openFamily(fi);return;}selected=null;history.replaceState(null,'','/');renderContent();}
+function goHome(){famLeave();filterMode=null;selected=null;walletSelected=null;walletDetail=null;_navReturn=null;batchResults=null;batchChecking=false;batchSelected={};operatorSelected=null;operatorDetail=null;providerSelected=null;providerDetail=null;deploySelected=null;deployDetail=null;showLimit=50;page='nodes';history.replaceState(null,'','/');renderContent();}
 function setLang(l){lang=l;localStorage.setItem('nymLang',l);try{document.documentElement.lang=l;}catch(e){}renderHeader();renderContent();}
 
 var _nymP=null;
@@ -2771,7 +2787,9 @@ function themeSwitch(){var c=C(),acc=A().accent,t=T[lang]||T.en,opts=[['dark','�
 function setFM(m){filterMode=filterMode===m?null:m;selected=null;walletSelected=null;walletDetail=null;renderContent();}
 function setPage(p){
   walletSelected=null;walletDetail=null;_navReturn=null;selected=null;operatorSelected=null;operatorDetail=null;providerSelected=null;providerDetail=null;deploySelected=null;deployDetail=null;batchResults=null;batchChecking=false;batchSelected={};
+  famLeave();
   page=p;
+  if(p==='families'){if((famList==null||Date.now()-famListAt>300000)&&!famLoading)famLoad();setPageMeta(((T[lang]||T.en).famTitle||'Node families')+' | Nym Checker','Nym node families: on-chain operator groups, their members, stake and performance.');}
   if(p==='network'&&!netStats&&!netLoading)loadNetStats();
   if(p==='insights'&&!deployData&&!deployLoading)loadDeployData();
   if(p==='plan'){
@@ -2780,7 +2798,7 @@ function setPage(p){
     if(!refData&&!refLoading)loadRefData();
   }
   // Persist page in URL
-  var url=p==='nodes'?'/':(p==='plan'?'/plan':'/?page='+p);
+  var url=p==='nodes'?'/':(p==='plan'?'/plan':(p==='families'?'/families':'/?page='+p));
   history.replaceState(null,'',url);
   renderHeader();renderContent();
 }
@@ -2830,6 +2848,250 @@ function loadOperatorDetail(key){
   fetch('/api/operator/'+encodeURIComponent(key)).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(d){if(operatorSelected===key){operatorDetail=d;operatorDetailLoading=false;if(d&&d.node_count){setPageMeta('Operator '+(d.moniker_sample||key)+' ('+d.node_count+' nodes) | Nym Checker',(d.moniker_sample?d.moniker_sample+' runs ':'Operator runs ')+d.node_count+' Nym node(s). Aggregated stats and node list.');}renderContent();}}).catch(function(){operatorDetailLoading=false;renderContent();});
 }
 function closeOperatorDetail(){operatorSelected=null;operatorDetail=null;history.pushState({view:'home'},'','/');setPageMeta('Nym Checker','Live status, verification, and deployment recommendations for Nym mixnet operators.');renderContent();}
+
+// ── Node families page (/families, /families/{id}) ────────────────────────────
+// Family name/description/owner and member monikers/hosts are on-chain strings anyone can set:
+// they reach the DOM only through esc(), and never go into inline JS. Handlers get integer ids,
+// the owner address travels in a data- attribute.
+var _famDetCache={};
+function famLeave(){var was=(page==='families');famSelected=null;famDetail=null;_famSeq++;if(was)setPageMeta('Nym Checker','Live status, verification, and deployment recommendations for Nym mixnet operators.');}
+function famLoad(){
+  if(famLoading)return;famLoading=true;
+  fetch('/api/families').then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(d){
+    famList=(d&&Array.isArray(d.families))?d.families:[];famListMeta={updated:d&&d.updated,network_stake_nym:d&&d.network_stake_nym};famListAt=Date.now();famErr=false;famLoading=false;
+    if(page==='families'&&famSelected==null)renderContent();
+  }).catch(function(){famErr=true;famLoading=false;if(page==='families'&&famSelected==null)renderContent();});
+}
+function famReload(){famErr=false;if(famSelected!=null){openFamily(famSelected,true);return;}famList=null;famLoad();renderContent();}
+function openFamily(id,replace){
+  id=parseInt(id,10);if(!(id>=0))return;
+  selected=null;checking=false;walletSelected=null;walletDetail=null;operatorSelected=null;operatorDetail=null;providerSelected=null;providerDetail=null;deploySelected=null;deployDetail=null;batchResults=null;batchChecking=false;_navReturn=null;
+  if(popupResult){popupResult=null;renderPopup();}
+  page='families';famSelected=id;famDetail=_famDetCache[id]||null;var my=++_famSeq,t=T[lang]||T.en;
+  var url='/families/'+id;if(replace)history.replaceState({view:'family',id:id},'',url);else history.pushState({view:'family',id:id},'',url);
+  setPageMeta((t.famLabel||'Node family')+' #'+id+' | Nym Checker','Nym node family #'+id+': members, stake, performance and composition.');
+  renderHeader();renderContent();try{window.scrollTo(0,0);}catch(e){}
+  fetch('/api/families/'+id).then(function(r){if(r.status===404)return {notFound:true};if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(d){
+    if(my!==_famSeq||famSelected!==id)return;
+    var fd=(d&&typeof d==='object')?d:{error:true},ok=(!fd.notFound&&!fd.error);
+    if(ok)_famDetCache[id]=fd;
+    // left for a wallet/node page meanwhile: keep the cache, leave that page's state and title alone
+    if(page!=='families')return;
+    famDetail=fd;
+    if(ok&&fd.name)setPageMeta(String(fd.name).slice(0,60)+' | '+(t.famLabel||'Node family')+' #'+id+' | Nym Checker','Nym node family #'+id+': members, stake, performance and composition.');
+    renderContent();
+  }).catch(function(){if(my!==_famSeq||famSelected!==id||page!=='families')return;if(!famDetail)famDetail={error:true};renderContent();});
+}
+function closeFamily(){
+  famSelected=null;famDetail=null;_famSeq++;page='families';
+  history.pushState({view:'families'},'','/families');
+  setPageMeta(((T[lang]||T.en).famTitle||'Node families')+' | Nym Checker','Nym node families: on-chain operator groups, their members, stake and performance.');
+  if((famList==null||Date.now()-famListAt>300000)&&!famLoading)famLoad();
+  renderHeader();renderContent();try{window.scrollTo(0,0);}catch(e){}
+}
+// value helpers: timestamps may arrive as unix seconds, ms or RFC3339; shares/perf/sat as 0..1
+function famTs(v){if(v==null||v==='')return null;if(typeof v==='number')return isFinite(v)?(v>1e12?v:v*1000):null;var s=String(v).trim();if(/^\d+(\.\d+)?$/.test(s)){var n=Number(s);return n>1e12?n:n*1000;}var p=Date.parse(s);return isNaN(p)?null:p;}
+function famDate(v){var ms=famTs(v);if(ms==null)return '';try{return new Date(ms).toISOString().slice(0,10);}catch(e){return '';}}
+// average_node_age: seconds, or a humantime string from nym-api ("2years 30days 6h 44m 11s") -> days
+function famAgeDays(v){if(v==null||v==='')return null;if(typeof v==='number')return isFinite(v)?v/86400:null;var s=String(v).trim();if(/^\d+(\.\d+)?$/.test(s))return Number(s)/86400;var U={y:31557600,yr:31557600,yrs:31557600,year:31557600,years:31557600,month:2630016,months:2630016,w:604800,week:604800,weeks:604800,d:86400,day:86400,days:86400,h:3600,hr:3600,hrs:3600,hour:3600,hours:3600,m:60,min:60,mins:60,minute:60,minutes:60,s:1,sec:1,secs:1,second:1,seconds:1};var re=/(\d+(?:\.\d+)?)\s*([A-Za-z]+)/g,m,tot=0,hit=false;while((m=re.exec(s))){var u=(m[2]==='M')?'month':m[2].toLowerCase();if(U[u]){tot+=parseFloat(m[1])*U[u];hit=true;}}return hit?tot/86400:null;}
+function famPct(v,dec){if(v==null||v===''||!isFinite(Number(v)))return null;var p=Number(v)*100;return (dec?(Math.round(p*10)/10):Math.round(p))+'%';}
+function famShare(v){if(v==null||v===''||!isFinite(Number(v)))return null;var p=Number(v)*100;if(p>0&&p<0.01)return '&lt;0.01%';return p.toFixed(2)+'%';}
+function famNum(v){return (v==null||v===''||!isFinite(Number(v)))?null:nfmt(Number(v));}
+function famNull(){return '<span style="color:'+C().tx4+'">·</span>';}
+function famCC(cc){cc=String(cc||'');return /^[A-Za-z]{2}$/.test(cc)?(flagEmoji(cc)+' '+cc.toUpperCase()):esc(cc);}
+function famSatCol(v){var a=A();if(v==null||v===''||!isFinite(Number(v)))return C().tx4;v=Number(v);return (v>=0.9&&v<=1.15)?a.success:v>1.15?a.danger:a.warn;}
+function famRoleKey(r){var s=String(r||'').toLowerCase();if(s.indexOf('exit')!==-1)return 'exit';if(s.indexOf('entry')!==-1)return 'entry';if(s.indexOf('mix')!==-1)return 'mixnode';return s;}
+function famRoleCol(k){var a=A();return k==='mixnode'?a.roleMix:k==='entry'?a.roleEntry:k==='exit'?a.roleExit:C().tx3;}
+function famRoleLbl(k,t){return k==='mixnode'?(t.mix||'Mixnode'):k==='entry'?(t.entry||'Entry GW'):k==='exit'?(t.exit||'Exit GW'):(!k||k==='unknown')?(t.famUnknown||'Unknown'):String(k);}
+function famRoleHtml(role,t){var k=famRoleKey(role);if(theme==='nymesis'&&(k==='mixnode'||k==='entry'||k==='exit'))return nymRole(k==='mixnode'?'mixnode':k==='entry'?'entry-gateway':'exit-gateway');return badge(famRoleLbl(k,t),famRoleCol(k));}
+function famTblRow(nid){if(!_nymTable)return null;for(var i=0;i<_nymTable.length;i++){if(_nymTable[i].node_id===nid)return _nymTable[i];}return null;}
+function famNodeIp(nid,rec){var n=nodeById(nid);if(n&&n.ip)return String(n.ip);var r=famTblRow(nid);if(r&&r.ip)return String(r.ip);return (rec&&rec.host)?String(rec.host):'';}
+function famMoniker(nid,rec){if(rec&&rec.moniker)return String(rec.moniker);var n=nodeById(nid);if(n&&n.moniker)return String(n.moniker);var r=famTblRow(nid);return (r&&r.moniker)?String(r.moniker):'';}
+function famFindRec(nid){var d=famDetail||{},ls=[d.members,d.pending_invitations,d.past_members];for(var j=0;j<ls.length;j++){var x=Array.isArray(ls[j])?ls[j]:[];for(var i=0;i<x.length;i++){if(x[i]&&parseInt(x[i].node_id,10)===nid)return x[i];}}return null;}
+// member row -> the node page, same as every other node link (doCheck); Back returns to this family.
+// doCheck only replaceState's the URL, so push the node URL first: browser Back then lands on /families/{id}.
+function famOpenNode(nid){nid=parseInt(nid,10);if(!(nid>=0))return;var ip=famNodeIp(nid,famFindRec(nid));if(!ip)return;var fid=famSelected;famLeave();try{history.pushState(null,'','/?node='+encodeURIComponent(ip));}catch(e){}doCheck(ip);if(fid!=null)_navReturn={t:'family',id:fid};}
+// clickable family chip for node pages (regular card, Nymesis row-expand, Nymesis full page)
+function famChip(id,name){id=parseInt(id,10);if(!(id>=0))return '';var t=T[lang]||T.en,nm=(theme==='nymesis'),col=nm?'#8a6209':A().roleMix,txt=(name!=null&&String(name).trim()!=='')?String(name):('#'+id);
+  return '<span onclick="event.stopPropagation();openFamily('+id+')" title="'+esc((t.famLabel||'Node family')+' #'+id)+'" style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;background:'+(nm?'#fff':col+'14')+';border:1px solid '+(nm?'#d9c9a0':col+'45')+';color:'+col+';border-radius:var(--r-1);padding:1px 7px;font-size:var(--fs-label);font-weight:600;font-family:JetBrains Mono,monospace;max-width:220px;min-width:0;overflow:hidden;white-space:nowrap"><span class="material-icons" style="font-size:13px;flex-shrink:0">groups</span><span style="overflow:hidden;text-overflow:ellipsis">'+esc(txt)+'</span></span>';}
+function famChipFor(r){if(!r)return '';if(r.family!==undefined)return (r.family&&r.family.id!=null)?famChip(r.family.id,r.family.name):'';var x=(r.node_id!=null)?famTblRow(r.node_id):null;return (x&&x.family_id!=null)?famChip(x.family_id,x.family_name):'';}
+// layout pieces (theme-aware: Nymesis gets white nymStat-style cards on parchment, dark/light use the C() palette)
+function famWrap(inner){var mob=isMobile();return '<div style="max-width:1200px;margin:0 auto;padding:'+(mob?'12px 12px 30px':'18px 22px 40px')+';min-width:0">'+inner+(theme==='nymesis'?nymFooter():'')+'</div>';}
+function famBox(){var c=C(),nm=(theme==='nymesis');return 'background:'+(nm?'#fff':c.bg2)+';border:1px solid '+(nm?'#d9c9a0':c.brd)+';border-radius:12px;';}
+function famStat(label,val,sub,col){var c=C(),nm=(theme==='nymesis');return '<div style="'+famBox()+'border-radius:var(--r-2);padding:var(--sp-3);overflow:hidden;min-width:0"><div style="font-size:var(--fs-label);color:'+c.tx3+';text-transform:uppercase;letter-spacing:.4px;margin-bottom:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(label)+'</div><div style="font-size:'+(nm?'var(--fs-stat)':'var(--fs-display)')+';font-weight:700;color:'+(col||c.tx)+';font-family:JetBrains Mono,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+(val==null?'<span style="color:'+c.tx4+'">·</span>':val)+'</div>'+(sub?'<div style="font-size:var(--fs-meta);color:'+c.tx3+';margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+sub+'</div>':'')+'</div>';}
+function famHead(icon,title,extra){var c=C();return '<div style="display:flex;align-items:center;gap:8px;margin:18px 0 8px;flex-wrap:wrap"><span class="material-icons" style="font-size:18px;color:'+A().accent+'">'+icon+'</span><span style="font-size:14px;font-weight:700;color:'+c.tx+'">'+title+'</span>'+(extra||'')+'</div>';}
+function famCount(n){return '<span style="font-size:11px;color:'+C().tx3+';font-family:JetBrains Mono,monospace">'+n+'</span>';}
+function famComp(title,inner){var c=C();return '<div style="'+famBox()+'padding:12px 14px;min-width:0"><div style="font-size:var(--fs-label);color:'+c.tx3+';text-transform:uppercase;letter-spacing:.06em;font-weight:600;margin-bottom:8px">'+title+'</div>'+inner+'</div>';}
+function famTblWrap(inner,maxH){var c=C();return '<div style="overflow:auto;'+(maxH?'max-height:'+maxH+'px;':'')+'max-width:100%;border:1px solid '+c.brd+';border-radius:10px;background:'+c.bg2+'">'+inner+'</div>';}
+function famTh(lbl,key,cur,fn,right){var arr=(key&&cur.key===key)?(cur.dir>0?' ▲':' ▼'):'';return '<th'+(right?' class="r"':'')+(key?' onclick="'+fn+'(\''+key+'\')"':'')+'>'+lbl+arr+'</th>';}
+function famState(icon,title,sub,btn,role){var c=C();return '<div role="'+(role||'status')+'" style="'+famBox()+'padding:46px 20px;text-align:center;font-family:Fira Code,monospace;margin-top:10px"><span class="material-icons" style="font-size:30px;color:'+(icon==='cloud_off'?A().danger:c.tx4)+(icon==='sync'?';animation:spin 1s linear infinite':'')+'">'+icon+'</span><div style="margin:12px 0 4px;font-size:15px;font-weight:700;color:'+c.tx+'">'+title+'</div>'+(sub?'<div style="font-size:12px;color:'+c.tx3+';margin-bottom:'+(btn?'16px':'0')+'">'+sub+'</div>':'')+(btn||'')+'</div>';}
+function famBtn(lbl,fn){return '<button onclick="'+fn+'" style="background:'+A().successFill+';border:none;border-radius:8px;padding:9px 18px;color:#04120C;font-size:13px;font-weight:700;cursor:pointer;font-family:Fira Code,monospace">'+lbl+'</button>';}
+function famBackHtml(t){var c=C(),lbl=esc(t.famBack||'All families');if(theme==='nymesis')return '<div onclick="closeFamily()" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:#6d5c3b;font-family:Fira Code,monospace;font-size:12px;padding:0 0 12px"><span class="material-icons" style="font-size:18px">arrow_back</span>'+lbl+'</div>';return '<div><button onclick="closeFamily()" style="background:'+c.bg3+';border:1px solid '+c.brd+';border-radius:6px;padding:6px 12px;color:'+c.tx2+';font-size:12px;cursor:pointer;margin-bottom:16px;font-family:Outfit,sans-serif">← '+lbl+'</button></div>';}
+// list view
+function famFiltered(){
+  var rows=(famList||[]).slice(),q=String(famQuery||'').trim();
+  if(q){var ql=q.toLowerCase(),qe=lc(q).toLowerCase(),qid=q.replace(/^#/,'');rows=rows.filter(function(f){var hay=[f.name,f.description,f.owner].map(function(x){return String(x==null?'':x).toLowerCase();}).join('\n');return hay.indexOf(ql)!==-1||hay.indexOf(qe)!==-1||String(f.id)===qid;});}
+  var k=famSort.key,dir=famSort.dir;
+  rows.sort(function(a,b){var x=a[k],y=b[k];if(k==='name'){x=String(x||'').toLowerCase();y=String(y||'').toLowerCase();return x<y?-dir:x>y?dir:0;}if(k==='created_at'){x=famTs(x);y=famTs(y);}x=(x==null||!isFinite(Number(x)))?-Infinity:Number(x);y=(y==null||!isFinite(Number(y)))?-Infinity:Number(y);return x===y?0:(x<y?-dir:dir);});
+  return rows;
+}
+function famListTable(rows,t,c){
+  if(!rows.length){var anyQ=!!String(famQuery||'').trim();return famState('search_off',esc(anyQ?(t.famEmpty||'No families match'):(t.famNone||'No families registered yet')),anyQ?esc(t.famEmptySub||'Nothing fits the search.'):'',anyQ?famBtn(esc(t.famClear||'Clear search'),'famClearSearch()'):'');}
+  var s=famSort,fn='famSortBy',a=A();
+  var h='<table class="famtbl"><thead><tr>'+famTh(esc(t.famColName||'Name'),'name',s,fn)+famTh(esc(t.famColMembers||'Members'),'members',s,fn,1)+famTh(esc(t.famColActive||'Active'),'active',s,fn,1)+famTh(esc(t.famColStake||'Total stake'),'total_stake_nym',s,fn,1)+famTh(esc(t.famColShare||'Share'),'stake_share',s,fn,1)+famTh(esc(t.famColPerf||'Avg perf'),'avg_perf',s,fn,1)+famTh(esc(t.famColCountries||'Countries'),'countries',s,fn,1)+famTh(esc(t.famColCreated||'Created'),'created_at',s,fn,1)+'</tr></thead><tbody>';
+  rows.forEach(function(f){
+    var id=parseInt(f.id,10);if(!(id>=0))return;
+    var pv=famPct(f.avg_perf,1),st=famNum(f.total_stake_nym),dt=famDate(f.created_at);
+    h+='<tr class="famrow" onclick="openFamily('+id+')"'+(f.description?' title="'+esc(String(f.description).slice(0,300))+'"':'')+'>';
+    h+='<td style="max-width:300px;overflow:hidden;text-overflow:ellipsis"><span style="color:'+c.tx3+'">#'+id+'</span> <span style="font-weight:600">'+esc(f.name||'')+'</span></td>';
+    h+='<td class="r">'+(f.members!=null?esc(String(f.members)):famNull())+'</td>';
+    h+='<td class="r" style="color:'+(Number(f.active)>0?a.success:c.tx3)+'">'+(f.active!=null?esc(String(f.active)):famNull())+'</td>';
+    h+='<td class="r">'+(st!=null?st+' <span style="color:'+c.tx3+';font-size:10px">NYM</span>':famNull())+'</td>';
+    h+='<td class="r">'+(famShare(f.stake_share)||famNull())+'</td>';
+    h+='<td class="r">'+(pv!=null?'<span style="color:'+sc(Number(f.avg_perf)*100)+'">'+pv+'</span>':famNull())+'</td>';
+    h+='<td class="r">'+(f.countries!=null?esc(String(f.countries)):famNull())+'</td>';
+    h+='<td class="r" style="color:'+c.tx3+'">'+(dt?esc(dt):famNull())+'</td>';
+    h+='</tr>';
+  });
+  h+='</tbody></table>';
+  return famTblWrap(h);
+}
+function famFootTxt(rows,t){var m=famListMeta||{},u='',ms=famTs(m.updated);if(ms!=null){try{u=' · '+esc(t.famUpdated||'updated')+' '+new Date(ms).toISOString().slice(0,16).replace('T',' ')+' UTC';}catch(e){}}return rows.length+' / '+(famList||[]).length+' '+esc(t.famCountLbl||'families')+u+(famErr?' · '+esc(t.famStale||'refresh failed, showing cached data'):'');}
+function famListHtml(t,c){
+  var a=A(),h='<div style="margin-bottom:14px"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="material-icons" style="font-size:24px;color:'+a.accent+'">groups</span><span style="font-size:var(--fs-display);font-weight:700;color:'+c.tx+'">'+esc(t.famTitle||'Node families')+'</span></div><div style="font-size:12px;color:'+c.tx3+';margin-top:4px">'+esc(t.famSub||'Operator groups registered on-chain in the Nym node-families contract.')+'</div></div>';
+  if(famList==null){
+    if(famErr)return h+famState('cloud_off',esc(t.famErr||'Could not load families'),esc(t.famErrSub||'The families feed did not load. It might be a blip.'),famBtn(esc(t.retry||'Retry'),'famReload()'),'alert');
+    if(!famLoading)famLoad();
+    return h+famState('sync',esc(t.famLoading||'Loading families…'),'');
+  }
+  var mem=0,act=0,stk=0,shr=0,anyShr=false;
+  famList.forEach(function(f){mem+=Number(f.members)||0;act+=Number(f.active)||0;stk+=Number(f.total_stake_nym)||0;if(f.stake_share!=null&&isFinite(Number(f.stake_share))){shr+=Number(f.stake_share);anyShr=true;}});
+  h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--sp-2);margin-bottom:14px">';
+  h+=famStat(t.famTab||'Families',String(famList.length),'',null);
+  h+=famStat(t.famNodesIn||'Nodes in families',String(mem),act+' '+esc(t.famActiveNow||'active now'),a.info);
+  h+=famStat(t.famStakeIn||'Stake in families',nfmt(stk)+' <span style="font-size:var(--fs-label);color:'+c.tx3+';font-weight:400">NYM</span>',anyShr?(famShare(shr)+' '+esc(t.famOfNet||'of network stake')):'',a.warn);
+  h+='</div>';
+  var ph=esc(t.famSearch||'Search by name, description, owner or #id');
+  h+='<div style="display:flex;align-items:center;gap:6px;'+famBox()+'border-radius:10px;padding:2px 10px;margin-bottom:10px"><span class="material-icons" style="font-size:18px;color:'+c.tx3+'">search</span><input id="famsi" type="text" value="'+esc(famQuery)+'" aria-label="'+ph+'" placeholder="'+ph+'" oninput="famOnSearch(this.value)" style="flex:1;min-width:0;background:none;border:none;outline:none;padding:9px 2px;color:'+c.tx+';font-family:JetBrains Mono,monospace;font-size:13px"></div>';
+  var rows=famFiltered();
+  h+='<div id="famTbl">'+famListTable(rows,t,c)+'</div>';
+  h+='<div id="famFoot" style="font-family:JetBrains Mono,monospace;font-size:11px;color:'+c.tx3+';padding:6px 4px 0">'+famFootTxt(rows,t)+'</div>';
+  return h;
+}
+// search re-renders only the table, so the input keeps focus while typing
+function famOnSearch(v){famQuery=String(v||'');var el=document.getElementById('famTbl');if(!el){renderContent();return;}var t=T[lang]||T.en,rows=famFiltered();el.innerHTML=famListTable(rows,t,C());var ft=document.getElementById('famFoot');if(ft)ft.innerHTML=famFootTxt(rows,t);}
+function famClearSearch(){famQuery='';renderContent();var si=document.getElementById('famsi');if(si)si.focus();}
+function famSortBy(k){if(famSort.key===k)famSort.dir=-famSort.dir;else famSort={key:k,dir:(k==='name')?1:-1};renderContent();}
+function famMSortBy(k){if(famMSort.key===k)famMSort.dir=-famMSort.dir;else famMSort={key:k,dir:(k==='moniker'||k==='role'||k==='country'||k==='node_id')?1:-1};renderContent();}
+// detail view
+function famLeft(x){return x.left_at!=null?x.left_at:x.removed_at;}
+function famReason(x){var r=x.reason!=null?x.reason:(x.kind!=null?x.kind:(x.removal_reason!=null?x.removal_reason:x.status));if(r==null||r==='')return '';if(typeof r==='object'){var k=Object.keys(r);return k.length?String(k[0]):'';}return String(r);}
+function famNodeCell(nid,nn,c){return '<td style="max-width:240px;overflow:hidden;text-overflow:ellipsis;font-weight:600">'+(nn?esc(nn):'<span style="color:'+c.tx4+';font-weight:400">#'+nid+'</span>')+'</td>';}
+function famMembersTable(mem,t,c){
+  var a=A(),s=famMSort,fn='famMSortBy',k=s.key,dir=s.dir;
+  var rows=mem.slice().sort(function(x,y){var u=x[k],v=y[k];if(k==='moniker'){u=famMoniker(parseInt(x.node_id,10),x);v=famMoniker(parseInt(y.node_id,10),y);}if(k==='moniker'||k==='role'||k==='country'){u=String(u||'').toLowerCase();v=String(v||'').toLowerCase();return u<v?-dir:u>v?dir:0;}if(k==='joined_at'){u=famTs(u);v=famTs(v);}if(k==='active'){u=u?1:0;v=v?1:0;}u=(u==null||!isFinite(Number(u)))?-Infinity:Number(u);v=(v==null||!isFinite(Number(v)))?-Infinity:Number(v);return u===v?0:(u<v?-dir:dir);});
+  var h='<table class="famtbl"><thead><tr>'+famTh(esc(t.famColNode||'Node'),'moniker',s,fn)+famTh(esc(t.famColRole||'Role'),'role',s,fn)+famTh('ID','node_id',s,fn,1)+famTh(esc(t.famColPerf24||'24h perf'),'perf_24h',s,fn,1)+famTh(esc(t.famColStakeM||'Stake'),'stake_nym',s,fn,1)+famTh(esc(t.famColSat||'Sat'),'saturation',s,fn,1)+famTh(esc(t.famColCountry||'Country'),'country',s,fn)+famTh(esc(t.famColStatus||'Status'),'active',s,fn)+famTh(esc(t.famColJoined||'Joined'),'joined_at',s,fn,1)+'</tr></thead><tbody>';
+  rows.forEach(function(m){
+    var nid=parseInt(m.node_id,10);if(!(nid>=0))return;
+    var ip=famNodeIp(nid,m),pv=famPct(m.perf_24h,1),sv=famPct(m.saturation),st=famNum(m.stake_nym),jd=famDate(m.joined_at);
+    h+='<tr'+(ip?' class="famrow" onclick="famOpenNode('+nid+')"':'')+(m.host?' title="'+esc(m.host)+'"':'')+'>';
+    h+=famNodeCell(nid,famMoniker(nid,m),c);
+    h+='<td>'+(m.role?famRoleHtml(m.role,t):famNull())+'</td>';
+    h+='<td class="r" style="color:'+c.tx3+'">'+nid+'</td>';
+    h+='<td class="r">'+(pv!=null?'<span style="color:'+sc(Number(m.perf_24h)*100)+'">'+pv+'</span>':famNull())+'</td>';
+    h+='<td class="r">'+(st!=null?st:famNull())+'</td>';
+    h+='<td class="r">'+(sv!=null?'<span style="color:'+famSatCol(m.saturation)+'">'+sv+'</span>':famNull())+'</td>';
+    h+='<td>'+(m.country?famCC(m.country):famNull())+'</td>';
+    h+='<td>'+(m.active?'<span style="color:'+a.success+';font-weight:600;display:inline-flex;align-items:center;gap:4px"><span class="material-icons" style="font-size:15px;color:'+a.successIcon+'">check_circle</span>'+esc(t.famActive||'Active')+'</span>':'<span style="color:'+c.tx3+';display:inline-flex;align-items:center;gap:4px"><span class="material-icons" style="font-size:15px;color:'+c.tx4+'">radio_button_unchecked</span>'+esc(t.famInactive||'Inactive')+'</span>')+'</td>';
+    h+='<td class="r" style="color:'+c.tx3+'">'+(jd?esc(jd):famNull())+'</td>';
+    h+='</tr>';
+  });
+  h+='</tbody></table>';
+  return famTblWrap(h);
+}
+function famDetailHtml(t,c){
+  var h=famBackHtml(t),d=famDetail,id=famSelected;
+  if(!d)return h+famState('sync',esc(t.famLoadingOne||'Loading family…'),'');
+  if(d.notFound)return h+famState('search_off',esc(t.famNotFound||'Family not found'),esc(t.famNotFoundSub||'There is no family with this id on-chain.')+' #'+id,'');
+  if(d.error)return h+famState('cloud_off',esc(t.famErr||'Could not load families'),esc(t.famErrSub||'The families feed did not load. It might be a blip.'),famBtn(esc(t.retry||'Retry'),'famReload()'),'alert');
+  var a=A(),g=(d.agg&&typeof d.agg==='object')?d.agg:{},mem=Array.isArray(d.members)?d.members:[],nunit=' <span style="font-size:var(--fs-label);color:'+c.tx3+';font-weight:400">NYM</span>';
+  // header: name, description, owner, created, id
+  h+='<div style="'+famBox()+'padding:16px 18px;margin-bottom:14px;min-width:0">';
+  h+='<div style="font-size:var(--fs-label);color:'+c.tx3+';text-transform:uppercase;letter-spacing:.08em;font-weight:600;margin-bottom:4px;display:flex;align-items:center;gap:6px"><span class="material-icons" style="font-size:15px;color:'+a.accent+'">groups</span>'+esc(t.famLabel||'Node family')+' #'+id+'</div>';
+  h+='<div style="font-size:22px;font-weight:700;color:'+c.tx+';overflow-wrap:anywhere;word-break:break-word">'+(d.name?esc(d.name):'<span style="color:'+c.tx4+'">#'+id+'</span>')+'</div>';
+  if(d.description)h+='<div style="font-size:13px;color:'+c.tx2+';margin-top:6px;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word">'+esc(d.description)+'</div>';
+  var meta=[];
+  if(d.owner){var ow=String(d.owner);meta.push('<span style="color:'+c.tx3+'">'+esc(t.famOwner||'Owner')+'</span> '+(/^n1[a-z0-9]{20,90}$/.test(ow)?'<span data-a="'+esc(ow)+'" onclick="openWallet(this.getAttribute(\'data-a\'))" style="color:'+a.info+';cursor:pointer;font-family:JetBrains Mono,monospace;overflow-wrap:anywhere;word-break:break-all">'+esc(ow)+'</span>':'<span style="color:'+c.tx2+';font-family:JetBrains Mono,monospace;overflow-wrap:anywhere;word-break:break-all">'+esc(ow)+'</span>'));}
+  var cd=famDate(d.created_at);if(cd)meta.push('<span style="color:'+c.tx3+'">'+esc(t.famColCreated||'Created')+'</span> '+esc(cd));
+  var ag=famAgeDays(d.average_node_age_secs!=null?Number(d.average_node_age_secs):d.average_node_age);if(ag!=null)meta.push('<span style="color:'+c.tx3+'">'+esc(t.famAge||'Avg node age')+'</span> '+Math.round(ag)+' '+esc(t.famDays||'days'));
+  if(meta.length)h+='<div style="display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;font-size:12px;color:'+c.tx2+'">'+meta.map(function(x){return '<span style="min-width:0;max-width:100%">'+x+'</span>';}).join('')+'</div>';
+  h+='</div>';
+  // stat cards
+  var actN=(g.active!=null&&isFinite(Number(g.active)))?Number(g.active):mem.filter(function(m){return m.active;}).length;
+  var st=famNum(d.total_stake_nym),sh=famShare(d.stake_share),ap=famPct(g.avg_perf,1),mm=famPct(g.median_margin),mc=famNum(g.median_opcost_nym),s1=famPct(g.sat_min),s2=famPct(g.sat_median),s3=famPct(g.sat_max);
+  var ncc=(g.countries&&typeof g.countries==='object')?Object.keys(g.countries).length:null;
+  h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--sp-2)">';
+  h+=famStat(t.famColMembers||'Members',String(mem.length),actN+' '+esc(t.famActiveNow||'active now'),null);
+  h+=famStat(t.famColStake||'Total stake',st!=null?st+nunit:null,sh?sh+' '+esc(t.famOfNet||'of network stake'):'',a.warn);
+  h+=famStat(t.famStatPerf||'Avg performance',ap,'',ap!=null?sc(Number(g.avg_perf)*100):null);
+  h+=famStat(t.famStatMargin||'Median margin / cost',(mm!=null||mc!=null)?('<span style="font-size:var(--fs-title)">'+(mm||'·')+' / '+(mc!=null?mc+nunit:'·')+'</span>'):null,'',a.roleMix);
+  h+=famStat(t.famStatSat||'Saturation spread',(s1!=null||s2!=null||s3!=null)?('<span style="font-size:var(--fs-ui)"><span style="color:'+famSatCol(g.sat_min)+'">'+(s1||'·')+'</span> / <span style="color:'+famSatCol(g.sat_median)+'">'+(s2||'·')+'</span> / <span style="color:'+famSatCol(g.sat_max)+'">'+(s3||'·')+'</span></span>'):null,esc(t.famSatSub||'min / median / max'),null);
+  h+=famStat(t.famColCountries||'Countries',ncc!=null?String(ncc):null,'',a.info);
+  h+='</div>';
+  // composition: roles, countries, versions
+  h+=famHead('donut_small',esc(t.famComp||'Composition'));
+  h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:var(--sp-2)">';
+  var roles=(g.roles&&typeof g.roles==='object')?g.roles:{},rk=Object.keys(roles).filter(function(k){return Number(roles[k])>0;}).sort(function(x,y){return Number(roles[y])-Number(roles[x]);}),rt=rk.reduce(function(s,k){return s+Number(roles[k]);},0),rh='';
+  if(rt>0){
+    rh+='<div style="display:flex;height:8px;border-radius:4px;overflow:hidden;background:'+c.bg3+';margin-bottom:10px">';
+    rk.forEach(function(k){var kk=famRoleKey(k);rh+='<div title="'+esc(famRoleLbl(kk,t))+'" style="width:'+(100*Number(roles[k])/rt).toFixed(2)+'%;background:'+famRoleCol(kk)+'"></div>';});
+    rh+='</div>';
+    rk.forEach(function(k){var kk=famRoleKey(k);rh+='<div style="display:flex;align-items:center;gap:8px;font-size:12px;padding:3px 0"><span style="width:8px;height:8px;border-radius:2px;background:'+famRoleCol(kk)+';flex-shrink:0"></span><span style="color:'+c.tx2+';flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(famRoleLbl(kk,t))+'</span><span style="font-family:JetBrains Mono,monospace;color:'+c.tx+';font-weight:600">'+esc(String(roles[k]))+'</span></div>';});
+  }else rh=famNull();
+  h+=famComp(esc(t.famRoles||'Roles'),rh);
+  var ccs=(g.countries&&typeof g.countries==='object')?g.countries:{},ck=Object.keys(ccs).sort(function(x,y){return Number(ccs[y])-Number(ccs[x]);}),chh='';
+  if(ck.length){chh+='<div style="display:flex;flex-wrap:wrap;gap:5px">';ck.forEach(function(k){var ok2=/^[A-Za-z]{2}$/.test(k);chh+='<span title="'+esc(ok2?countryName(k.toUpperCase(),k):k)+'" style="background:'+c.bg3+';border:1px solid '+c.brd+';border-radius:6px;padding:3px 8px;font-size:11px;color:'+c.tx2+';font-family:JetBrains Mono,monospace;white-space:nowrap">'+famCC(k)+' <b style="color:'+c.tx+'">'+esc(String(ccs[k]))+'</b></span>';});chh+='</div>';}else chh=famNull();
+  h+=famComp(esc(t.famColCountries||'Countries'),chh);
+  var vs=(g.versions&&typeof g.versions==='object')?g.versions:{},vk=Object.keys(vs).sort(function(x,y){return Number(vs[y])-Number(vs[x]);}),vh='';
+  if(vk.length){var lv=String(latestVer||'').replace(/^v/i,'');vh+='<div style="display:flex;flex-wrap:wrap;gap:5px">';vk.forEach(function(k){var vv=String(k).replace(/^v/i,'');vh+=badge((/^\d/.test(vv)?'v':'')+vv+' ×'+vs[k],(lv&&vv===lv)?a.success:c.tx3);});vh+='</div>';}else vh=famNull();
+  h+=famComp(esc(t.famVersions||'Versions'),vh);
+  h+='</div>';
+  // members
+  h+=famHead('dns',esc(t.famColMembers||'Members'),famCount(mem.length));
+  h+=mem.length?famMembersTable(mem,t,c):famState('groups',esc(t.famNoMembers||'No members yet'),'');
+  // pending invitations (inert expired ones stay in the contract's pending map, so mark them)
+  var pend=Array.isArray(d.pending_invitations)?d.pending_invitations:[];
+  if(pend.length){
+    var now=Date.now(),ps=pend.slice().sort(function(x,y){return (famTs(y.expires_at)||0)-(famTs(x.expires_at)||0);});
+    h+=famHead('mail',esc(t.famPending||'Pending invitations'),famCount(pend.length));
+    var ph='<table class="famtbl"><thead><tr><th>'+esc(t.famColNode||'Node')+'</th><th class="r">ID</th><th class="r">'+esc(t.famColExpires||'Expires')+'</th></tr></thead><tbody>';
+    ps.forEach(function(p){var nid=parseInt(p.node_id,10);if(!(nid>=0))return;var ip=famNodeIp(nid,p),ems=famTs(p.expires_at),exp=(p.expired===true||(ems!=null&&ems<now));
+      ph+='<tr'+(ip?' class="famrow" onclick="famOpenNode('+nid+')"':'')+'>'+famNodeCell(nid,famMoniker(nid,p),c)+'<td class="r" style="color:'+c.tx3+'">'+nid+'</td><td class="r">'+(ems!=null?'<span style="color:'+(exp?c.tx4:c.tx2)+'">'+esc(famDate(p.expires_at))+'</span>'+(exp?' '+badge(t.famExpired||'expired',a.danger):''):famNull())+'</td></tr>';});
+    ph+='</tbody></table>';
+    h+=famTblWrap(ph,360);
+  }
+  // past members
+  var past=Array.isArray(d.past_members)?d.past_members:[];
+  if(past.length){
+    var hasJ=past.some(function(x){return x&&x.joined_at!=null;}),hasR=past.some(function(x){return x&&!!famReason(x);});
+    var ls=past.filter(function(x){return x;}).sort(function(x,y){return (famTs(famLeft(y))||0)-(famTs(famLeft(x))||0);});
+    h+=famHead('history',esc(t.famPast||'Past members'),famCount(past.length));
+    var qh='<table class="famtbl"><thead><tr><th>'+esc(t.famColNode||'Node')+'</th><th class="r">ID</th>'+(hasJ?'<th class="r">'+esc(t.famColJoined||'Joined')+'</th>':'')+'<th class="r">'+esc(t.famColLeft||'Left')+'</th>'+(hasR?'<th>'+esc(t.famColReason||'Reason')+'</th>':'')+'</tr></thead><tbody>';
+    ls.forEach(function(p){var nid=parseInt(p.node_id,10);if(!(nid>=0))return;var ip=famNodeIp(nid,p),jd=famDate(p.joined_at),ld=famDate(famLeft(p)),rs=famReason(p);
+      qh+='<tr'+(ip?' class="famrow" onclick="famOpenNode('+nid+')"':'')+'>'+famNodeCell(nid,famMoniker(nid,p),c)+'<td class="r" style="color:'+c.tx3+'">'+nid+'</td>'+(hasJ?'<td class="r" style="color:'+c.tx3+'">'+(jd?esc(jd):famNull())+'</td>':'')+'<td class="r" style="color:'+c.tx3+'">'+(ld?esc(ld):famNull())+'</td>'+(hasR?'<td>'+(rs?esc(rs):famNull())+'</td>':'')+'</tr>';});
+    qh+='</tbody></table>';
+    h+=famTblWrap(qh,360);
+  }
+  // the contract query for past members failed (backend flag): say so instead of implying there are none
+  if(d.past_members_error&&!past.length)h+='<div style="display:flex;align-items:center;gap:6px;margin-top:14px;font-size:12px;color:'+c.tx3+'"><span class="material-icons" style="font-size:16px;color:'+a.warn+'">history</span>'+esc(t.famPastErr||'Past members could not be loaded right now.')+'</div>';
+  return h;
+}
+function renderFamiliesPage(t,c){
+  var el=document.getElementById('content');if(!el)return;
+  var ae=document.activeElement,refocus=(ae&&ae.id==='famsi')?[ae.selectionStart,ae.selectionEnd]:null;
+  el.innerHTML=famWrap(famSelected!=null?famDetailHtml(t,c):famListHtml(t,c));
+  if(refocus){var si=document.getElementById('famsi');if(si){si.focus();try{si.setSelectionRange(refocus[0],refocus[1]);}catch(e){}}}
+}
 
 // ── Wallet explorer page ──────────────────────────────────────────────────────
 function nodeById(id){for(var i=0;i<nodes.length;i++){if(nodes[i].node_id===id)return nodes[i];}return null;}
@@ -3771,6 +4033,8 @@ var pathProvider=pathname.match(/^\/provider\/(\d+)\/?$/);
 var pathOperator=pathname.match(/^\/operator\/([A-Za-z0-9]+)\/?$/);
 var pathWallet=pathname.match(/^\/wallet\/(n1[a-z0-9]+)\/?$/i);
 var pathPlan=pathname.match(/^\/plan\/?$/);
+var pathFamily=pathname.match(/^\/families\/(\d+)\/?$/);
+var pathFamilies=pathname.match(/^\/families\/?$/);
 if(pathPlan){
   page='plan';
   loadDeployData();
@@ -3785,6 +4049,8 @@ else if(pathOperator){
 else if(pathWallet){
   openWallet(pathWallet[1]);
 }
+else if(pathFamily){openFamily(pathFamily[1],true);}
+else if(pathFamilies){setPage('families');}
 else if(pathCountry){
   page='insights';
   loadDeployData();

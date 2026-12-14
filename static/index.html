@@ -4148,63 +4148,156 @@ window.addEventListener('popstate',function(){location.reload();});
 </script>
 <style>
 #nym-snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9990}
-#nym-garland{position:fixed;top:0;left:0;right:0;height:14px;pointer-events:none;z-index:9991}
-#nym-garland i{position:absolute;inset:0;background-repeat:repeat-x;background-size:96px 14px}
+#nym-garland{position:fixed;top:0;left:0;right:0;height:18px;pointer-events:none;z-index:9991}
+#nym-garland i{position:absolute;inset:0;background-repeat:repeat-x}
+#nym-garland .gr{background-size:96px 18px}
+#nym-garland .gp{background-size:48px 18px;image-rendering:pixelated;display:none}
+body.nymesis #nym-garland .gr{display:none}
+body.nymesis #nym-garland .gp{display:block}
 #nym-garland .ga{animation:nymTw 3.6s ease-in-out infinite}
 #nym-garland .gb{animation:nymTw 3.6s ease-in-out -1.8s infinite}
-@keyframes nymTw{0%,100%{opacity:1}50%{opacity:.35}}
-#nym-snow-btn{position:fixed;left:12px;bottom:12px;z-index:9992;width:30px;height:30px;border-radius:50%;border:1px solid rgba(128,128,128,.35);background:rgba(128,128,128,.12);color:inherit;font-size:15px;line-height:28px;text-align:center;cursor:pointer;opacity:.55;padding:0}
+body.nymesis #nym-garland .ga{animation:nymTwPx 1.6s steps(1) infinite}
+body.nymesis #nym-garland .gb{animation:nymTwPx 1.6s steps(1) -.8s infinite}
+@keyframes nymTw{0%,100%{opacity:1}50%{opacity:.3}}
+@keyframes nymTwPx{0%{opacity:1}50%{opacity:.25}}
+/* Nymesis: a pixel Santa hat on the logo icon (snow on the letters and plates is drawn by JS) */
+body.nym-winter.nymesis div[onclick="setPage('nodes')"]>.material-icons{position:relative}
+body.nym-winter.nymesis div[onclick="setPage('nodes')"]>.material-icons::after{content:'';position:absolute;left:1px;top:-8px;width:20px;height:16px;transform:rotate(-14deg);pointer-events:none;image-rendering:pixelated;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='8' viewBox='0 0 10 8' shape-rendering='crispEdges'%3E%3Cg fill='%23e23b3b'%3E%3Crect x='5' y='1' width='2' height='1'/%3E%3Crect x='4' y='2' width='3' height='1'/%3E%3Crect x='3' y='3' width='4' height='1'/%3E%3Crect x='2' y='4' width='6' height='1'/%3E%3C/g%3E%3Cg fill='%23a51f2a'%3E%3Crect x='6' y='2' width='1' height='2'/%3E%3Crect x='7' y='4' width='1' height='1'/%3E%3C/g%3E%3Cg fill='%23ffffff'%3E%3Crect x='7' y='0' width='2' height='2'/%3E%3Crect x='1' y='5' width='8' height='2'/%3E%3C/g%3E%3Cg fill='%23c9d6e6'%3E%3Crect x='1' y='7' width='8' height='1'/%3E%3Crect x='8' y='1' width='1' height='1'/%3E%3C/g%3E%3C/svg%3E") no-repeat 0 0/20px 16px}
+#nym-snow-btn{position:fixed;left:12px;bottom:12px;z-index:9992;width:30px;height:30px;border-radius:50%;border:1px solid rgba(128,128,128,.35);background:rgba(128,128,128,.12);color:inherit;font-size:15px;line-height:28px;text-align:center;cursor:pointer;opacity:.6;padding:0}
 #nym-snow-btn:hover{opacity:1}
-@media (prefers-reduced-motion:reduce){#nym-garland i{animation:none}}
+body.nymesis #nym-snow-btn{border-radius:4px;border:2px solid #d9c9a0;background:#fff;color:#6d9bc9}
+@media (prefers-reduced-motion:reduce){#nym-garland i{animation:none!important}}
 </style>
 <script>
-// Winter mode: slow sparse snow + a garland, 1 Dec - 14 Jan by the visitor's own clock.
-// One button (bottom left) turns it off and remembers that.
+// Winter mode, 1 Dec - 14 Jan by the visitor's own clock: snow, a garland on top and (Nymesis)
+// pixel snow on the wordmark + a pixel Santa hat on the logo. The button bottom left turns it off.
 (function(){
   var d=new Date(),m=d.getMonth(),day=d.getDate();
   if(!((m===11)||(m===0&&day<=14)))return;
   var KEY='nymSnow';
   var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function wanted(){var v=null;try{v=localStorage.getItem(KEY);}catch(e){}return v?v==='on':!reduce;}
-  var wire="<path d='M0 3 Q24 10 48 3 T96 3' stroke='rgba(128,128,128,.45)' fill='none' stroke-width='1'/>";
-  function svg(bulbs){return 'url("data:image/svg+xml,'+encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='96' height='14'>"+bulbs+"</svg>")+'")';}
-  function bulb(x,y,c){return "<circle cx='"+x+"' cy='"+y+"' r='3.4' fill='"+c+"' fill-opacity='.25'/><circle cx='"+x+"' cy='"+y+"' r='2.2' fill='"+c+"'/>";}
+  function th(){return (typeof theme!=='undefined')?theme:'dark';}
+  function svg(w,h,body,px){return 'url("data:image/svg+xml,'+encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='"+w+"' height='"+h+"'"+(px?" shape-rendering='crispEdges'":"")+">"+body+"</svg>")+'")';}
+  // round garland (dark / light)
+  var rWire="<path d='M0 3 Q24 12 48 3 T96 3' stroke='rgba(128,128,128,.6)' fill='none' stroke-width='1.2'/>";
+  function rBulb(x,y,c){return "<circle cx='"+x+"' cy='"+y+"' r='5.5' fill='"+c+"' fill-opacity='.22'/><circle cx='"+x+"' cy='"+y+"' r='3.2' fill='"+c+"'/><rect x='"+(x-1.5)+"' y='"+(y-5)+"' width='3' height='2.5' fill='rgba(120,120,120,.8)'/>";}
+  // pixel garland (Nymesis): stepped wire, square bulbs
+  var pWire="<g fill='#8a7650' fill-opacity='.7'><rect x='0' y='2' width='8' height='1'/><rect x='8' y='3' width='8' height='1'/><rect x='16' y='4' width='16' height='1'/><rect x='32' y='3' width='8' height='1'/><rect x='40' y='2' width='8' height='1'/></g>";
+  function pBulb(x,y,c){return "<rect x='"+(x-1)+"' y='"+y+"' width='3' height='2' fill='#6d5c3b'/><rect x='"+(x-2)+"' y='"+(y+2)+"' width='5' height='6' fill='"+c+"'/><rect x='"+(x-1)+"' y='"+(y+3)+"' width='1' height='2' fill='#ffffff' fill-opacity='.7'/>";}
   var canvas,ctx,flakes=[],raf=0,last=0,W=0,H=0,dpr=1,garland,btn;
-  function color(){
-    var th=(typeof theme!=='undefined')?theme:'dark';
-    if(th==='dark')return 'rgba(255,255,255,';
-    if(th==='nymesis')return 'rgba(120,140,170,';
-    return 'rgba(110,135,170,';
-  }
+  var PIX=[[2,0],[0,1],[2,1],[4,1],[1,2],[2,2],[3,2],[0,3],[2,3],[4,3],[2,4],[0,2],[4,2]]; // pixel snowflake on a 5x5 grid
   function size(){dpr=Math.min(window.devicePixelRatio||1,2);W=window.innerWidth;H=window.innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);}
-  function mk(top){return {x:Math.random()*W,y:top?Math.random()*H:-6,r:1.2+Math.random()*2.2,v:9+Math.random()*16,a:.25+Math.random()*.35,ph:Math.random()*6.28,sw:6+Math.random()*10};}
-  function seed(){var n=Math.round(Math.min(40,Math.max(14,W*H/42000)));flakes=[];for(var i=0;i<n;i++)flakes.push(mk(true));}
+  function mk(top){var big=Math.random()<.16;return {x:Math.random()*W,y:top?Math.random()*H:-12,r:big?3.6+Math.random()*1.6:1.6+Math.random()*2.2,big:big,v:10+Math.random()*20,a:.5+Math.random()*.4,ph:Math.random()*6.28,sw:6+Math.random()*12};}
+  function seed(){var n=Math.round(Math.min(70,Math.max(22,W*H/24000)));flakes=[];for(var i=0;i<n;i++)flakes.push(mk(true));}
+  function draw(){
+    ctx.clearRect(0,0,W,H);var t=th();
+    for(var i=0;i<flakes.length;i++){
+      var f=flakes[i],x=f.x+Math.sin(f.ph)*f.sw,y=f.y;
+      if(t==='nymesis'){
+        // pixel snow: crisp squares and a few 5x5 pixel snowflakes, pale blue so it reads on cream
+        x=Math.round(x);y=Math.round(y);
+        if(f.big){var u=2;ctx.fillStyle='rgba(126,163,204,'+Math.min(.95,f.a+.1)+')';for(var k=0;k<PIX.length;k++)ctx.fillRect(x+PIX[k][0]*u,y+PIX[k][1]*u,u,u);}
+        else{var s=f.r<2.6?2:3;ctx.fillStyle='rgba(140,175,212,'+f.a+')';ctx.fillRect(x,y,s,s);}
+      }else{
+        var c=t==='dark'?'255,255,255':'96,130,178';
+        if(f.big){ctx.beginPath();ctx.arc(x,y,f.r*2.2,0,6.283);ctx.fillStyle='rgba('+c+','+(f.a*.18)+')';ctx.fill();}
+        ctx.beginPath();ctx.arc(x,y,f.r,0,6.283);ctx.fillStyle='rgba('+c+','+f.a+')';ctx.fill();
+      }
+    }
+  }
   function frame(t){
     raf=requestAnimationFrame(frame);
     if(t-last<33)return;                    // ~30 fps is plenty for this
     var dt=Math.min(.1,(t-last)/1000);last=t;
-    ctx.clearRect(0,0,W,H);var c=color();
-    for(var i=0;i<flakes.length;i++){
-      var f=flakes[i];f.y+=f.v*dt;f.ph+=dt*.6;
-      var x=f.x+Math.sin(f.ph)*f.sw;
-      if(f.y>H+6){flakes[i]=mk(false);continue;}
-      ctx.beginPath();ctx.arc(x,f.y,f.r,0,6.283);ctx.fillStyle=c+f.a+')';ctx.fill();
+    for(var i=0;i<flakes.length;i++){var f=flakes[i];f.y+=f.v*dt;f.ph+=dt*.6;if(f.y>H+12)flakes[i]=mk(false);}
+    draw();
+  }
+  // ---- Nymesis: snow lying on the header: on every upward edge of the NYMCHK pixel letters
+  // (fallen snow in the gaps between letters, at their bottom line) and on top of each plate.
+  var ov=null,decoQ=0,SNOW='#ffffff',SHADE='#b4c9e2';
+  function rng(n){var s=Math.abs(Math.round(n))%233280||7;return function(){s=(s*9301+49297)%233280;return s/233280;};}
+  function snowText(g,wm,R){
+    var cs=getComputedStyle(wm),fs=parseFloat(cs.fontSize),u=fs/8;
+    var probe=document.createElement('span');probe.style.cssText='display:inline-block;width:0;height:0;vertical-align:baseline';
+    wm.appendChild(probe);var base=probe.getBoundingClientRect().bottom;probe.remove();
+    var wr=wm.getBoundingClientRect(),W=Math.ceil(wr.width)+2,H=Math.ceil(fs*2),by=Math.round(fs*1.5);
+    var oc=document.createElement('canvas');oc.width=W;oc.height=H;var o=oc.getContext('2d');
+    o.font=cs.fontStyle+' '+cs.fontWeight+' '+fs+'px '+cs.fontFamily;o.textBaseline='alphabetic';o.fillStyle='#000';
+    var tw=document.createTreeWalker(wm,NodeFilter.SHOW_TEXT),node;
+    while((node=tw.nextNode())){for(var i=0;i<node.length;i++){var rg=document.createRange();rg.setStart(node,i);rg.setEnd(node,i+1);o.fillText(node.data[i],rg.getBoundingClientRect().left-wr.left,by);}}
+    var px=o.getImageData(0,0,W,H).data,ox=wr.left-R.left,oy=base-R.top-by,r=rng(fs*31),cols=Math.ceil(W/u);
+    var tops=[],first=-1,last=-1;
+    for(var c0=0;c0<cols;c0++){var t0=-1,xs0=Math.floor(c0*u),xe0=Math.min(W,Math.floor((c0+1)*u));
+      for(var y0=0;y0<H&&t0<0;y0++)for(var x0=xs0;x0<xe0;x0++)if(px[(y0*W+x0)*4+3]>128){t0=y0;break;}
+      tops.push(t0);if(t0>=0){if(first<0)first=c0;last=c0;}}
+    if(first<0)return;
+    for(var c=first-1;c<=last+1;c++){
+      var top=(c>=0&&c<cols)?tops[c]:-1;
+      var X=ox+c*u;
+      if(top>=0){var k=r()<.3?2:1,Y=top+oy;
+        g.fillStyle=SHADE;g.fillRect(X,Y,u,Math.max(1,u*.5));
+        g.fillStyle=SNOW;g.fillRect(X,Y-k*u,u,k*u);
+        if(r()<.08){g.fillRect(X,Y,u,u);g.fillStyle=SHADE;g.fillRect(X,Y+u,u,1);}}
+      else{var F=by+oy,h=(c<first||c>last)?1:(r()<.35?2:1);       // fallen snow on the letters' floor
+        g.fillStyle=SHADE;g.fillRect(X,F,u,1);g.fillStyle=SNOW;g.fillRect(X,F-h*u*.8,u,h*u*.8);}
     }
   }
-  function start(){
-    if(!canvas){canvas=document.createElement('canvas');canvas.id='nym-snow';canvas.setAttribute('aria-hidden','true');ctx=canvas.getContext('2d');document.body.appendChild(canvas);window.addEventListener('resize',function(){if(canvas.style.display!=='none'){size();seed();}});}
-    if(!garland){garland=document.createElement('div');garland.id='nym-garland';garland.setAttribute('aria-hidden','true');
-      [[svg(wire),''],[svg(bulb(12,6.5,'#f1644b')+bulb(60,6.5,'#00E599')),'ga'],[svg(bulb(36,9.5,'#ffcd27')+bulb(84,9.5,'#00adef')),'gb']].forEach(function(l){var i=document.createElement('i');i.style.backgroundImage=l[0];if(l[1])i.className=l[1];garland.appendChild(i);});
-      document.body.appendChild(garland);}
-    canvas.style.display='';garland.style.display='';size();seed();
-    if(!reduce&&!raf){last=performance.now();raf=requestAnimationFrame(frame);}
-    if(reduce){ctx.clearRect(0,0,W,H);var c=color();flakes.forEach(function(f){ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,6.283);ctx.fillStyle=c+f.a+')';ctx.fill();});}
+  function snowPlate(g,b,R,rad){
+    var u=2,x0=b.left-R.left+Math.min(rad,8)*.6,x1=b.right-R.left-Math.min(rad,8)*.6,y=b.top-R.top,F=b.bottom-R.top,r=rng(x0*7+y*13);
+    for(var x=x0;x<x1;x+=u){var w=Math.min(u,x1-x),k=r()<.3?2:1;
+      g.fillStyle=SHADE;g.fillRect(x,y+1,w,1);g.fillStyle=SNOW;g.fillRect(x,y-k*u+1,w,k*u);
+      if(r()<.06){g.fillRect(x,y+2,w,u);g.fillStyle=SHADE;g.fillRect(x,y+2+u,w,1);}}
+    [[b.left-R.left,-1],[b.right-R.left,1]].forEach(function(p){if(r()<.35)return;    // snow that slid off, lying by the corner
+      var cx=p[0]+p[1]*u*.5;g.fillStyle=SHADE;g.fillRect(cx-2*u,F,4*u,1);g.fillStyle=SNOW;g.fillRect(cx-2*u,F-u,4*u,u);g.fillRect(cx-u,F-2*u,2*u,u);});
   }
-  function stop(){if(raf){cancelAnimationFrame(raf);raf=0;}if(canvas)canvas.style.display='none';if(garland)garland.style.display='none';}
+  function decorate(){
+    decoQ=0;
+    var host=document.querySelector('div[onclick="setPage(\'nodes\')"]'),outer=host&&host.parentElement&&host.parentElement.parentElement;
+    var on=outer&&th()==='nymesis'&&document.body.classList.contains('nym-winter');
+    if(ov&&(!on||!outer.contains(ov))){ov.remove();ov=null;}
+    if(!on)return;
+    var R=outer.getBoundingClientRect(),dp=Math.min(window.devicePixelRatio||1,2);
+    if(!ov){ov=document.createElement('canvas');ov.setAttribute('aria-hidden','true');ov.style.cssText='position:absolute;left:0;top:0;pointer-events:none;z-index:3';outer.appendChild(ov);}
+    ov.width=Math.round(R.width*dp);ov.height=Math.round(R.height*dp);ov.style.width=R.width+'px';ov.style.height=R.height+'px';
+    var g=ov.getContext('2d');g.setTransform(dp,0,0,dp,0,0);g.clearRect(0,0,R.width,R.height);
+    var wm=host.querySelector('.nymwordmark');if(wm)snowText(g,wm,R);
+    var acc=[];
+    outer.querySelectorAll('button,select,a,span,div').forEach(function(el){
+      if(el===ov||host.contains(el))return;
+      for(var i=0;i<acc.length;i++)if(acc[i].contains(el))return;
+      var b=el.getBoundingClientRect();if(b.width<20||b.height<14||b.height>60)return;
+      var cs=getComputedStyle(el),bg=cs.backgroundColor;
+      var hasBg=bg&&bg!=='transparent'&&bg!=='rgba(0, 0, 0, 0)',hasB=parseFloat(cs.borderTopWidth)>0&&cs.borderTopStyle!=='none';
+      if(!hasBg&&!hasB)return;
+      acc.push(el);snowPlate(g,b,R,parseFloat(cs.borderTopLeftRadius)||0);
+    });
+  }
+  function deco(){if(!decoQ)decoQ=requestAnimationFrame(decorate);}
+  function layer(img,cls){var i=document.createElement('i');i.style.backgroundImage=img;i.className=cls;garland.appendChild(i);}
+  function start(){
+    if(!canvas){canvas=document.createElement('canvas');canvas.id='nym-snow';canvas.setAttribute('aria-hidden','true');ctx=canvas.getContext('2d');document.body.appendChild(canvas);window.addEventListener('resize',function(){if(canvas.style.display!=='none'){size();seed();if(reduce)draw();}});}
+    if(!garland){garland=document.createElement('div');garland.id='nym-garland';garland.setAttribute('aria-hidden','true');
+      layer(svg(96,18,rWire),'gr');
+      layer(svg(96,18,rBulb(12,8,'#f1644b')+rBulb(60,8,'#00E599')),'gr ga');
+      layer(svg(96,18,rBulb(36,12,'#ffcd27')+rBulb(84,12,'#00adef')),'gr gb');
+      layer(svg(48,18,pWire,1),'gp');
+      layer(svg(48,18,pBulb(4,2,'#f1644b')+pBulb(28,4,'#1af0dc'),1),'gp ga');
+      layer(svg(48,18,pBulb(16,4,'#ffcd27')+pBulb(40,2,'#aa99c9'),1),'gp gb');
+      document.body.appendChild(garland);}
+    document.body.classList.add('nym-winter');deco();
+    canvas.style.display='';garland.style.display='';size();seed();
+    if(reduce)draw();else if(!raf){last=performance.now();raf=requestAnimationFrame(frame);}
+  }
+  function stop(){if(raf){cancelAnimationFrame(raf);raf=0;}document.body.classList.remove('nym-winter');deco();if(canvas)canvas.style.display='none';if(garland)garland.style.display='none';}
   function sync(){if(wanted())start();else stop();if(btn){btn.style.opacity=wanted()?'':'.3';btn.setAttribute('aria-pressed',wanted()?'true':'false');}}
   function init(){
-    btn=document.createElement('button');btn.id='nym-snow-btn';btn.type='button';btn.textContent='\u2744';btn.title='Snow on / off';btn.setAttribute('aria-label','Snow on / off');
+    btn=document.createElement('button');btn.id='nym-snow-btn';btn.type='button';btn.textContent='❄';btn.title='Snow on / off';btn.setAttribute('aria-label','Snow on / off');
     btn.onclick=function(){try{localStorage.setItem(KEY,wanted()?'off':'on');}catch(e){}sync();};
+    if(typeof renderHeader==='function'){var rh0=renderHeader;renderHeader=function(){var x=rh0.apply(this,arguments);deco();return x;};}
+    window.addEventListener('resize',deco);
+    if(document.fonts&&document.fonts.ready)document.fonts.ready.then(deco);
     document.body.appendChild(btn);sync();
     document.addEventListener('visibilitychange',function(){if(document.hidden){if(raf){cancelAnimationFrame(raf);raf=0;}}else if(wanted()&&!reduce&&!raf){last=performance.now();raf=requestAnimationFrame(frame);}});
   }

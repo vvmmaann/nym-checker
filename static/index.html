@@ -1499,7 +1499,7 @@ function nymSetFM(m){filterMode=(filterMode===m?null:m);selected=null;walletSele
 function nymSort(k){if(_nymSort.key===k){_nymSort.dir=-_nymSort.dir;}else{_nymSort={key:k,dir:(k==='moniker'||k==='country'||k==='version'||k==='mode'||k==='identity_key')?1:-1};}renderContent();}
 function nymToggleF(k){_nymF[k]=!_nymF[k];renderHeader();renderContent();}
 function nymRole(m){var map={'mixnode':['MIX','#aa99c9'],'entry-gateway':['ENTRY','#00adef'],'exit-gateway':['EXIT','#f1644b']};var x=map[m]||[String(m||'—').toUpperCase(),'#6d5c3b'];return '<span style="color:'+x[1]+';font-weight:600;font-size:11px">'+x[0]+'</span>';}
-function nymFooter(){function ic(icon,url,title){return '<a href="'+url+'" target="_blank" rel="noopener" title="'+title+'" class="material-icons" style="font-size:20px;color:#6d5c3b;text-decoration:none;padding:6px">'+icon+'</a>';}return '<div style="border-top:2px solid #d9c9a0;margin-top:22px;padding:16px 0;display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap">'+ic('school','https://nymtech.net/docs','Docs')+ic('code','https://github.com/vvmmaann/nym-checker','Source')+ic('forum','https://forum.nym.com','Forum')+ic('rss_feed','https://nymtech.net/blog','Blog')+ic('public','https://nymtech.net','nymtech.net')+'<span class="nymwordmark" style="font-size:9px;margin-left:12px">NYMCHK</span></div>';}
+function nymFooter(){function ic(icon,url,title){return '<a href="'+url+'" target="_blank" rel="noopener" title="'+title+'" class="material-icons" style="font-size:20px;color:#6d5c3b;text-decoration:none;padding:6px">'+icon+'</a>';}return '<div class="nym-foot" style="border-top:2px solid #d9c9a0;margin-top:22px;padding:16px 0;display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap">'+ic('school','https://nymtech.net/docs','Docs')+ic('code','https://github.com/vvmmaann/nym-checker','Source')+ic('forum','https://forum.nym.com','Forum')+ic('rss_feed','https://nymtech.net/blog','Blog')+ic('public','https://nymtech.net','nymtech.net')+'<span class="nymwordmark" style="font-size:9px;margin-left:12px">NYMCHK</span></div>';}
 function nymShell(inner){var mob=isMobile();return '<div style="max-width:1600px;margin:0 auto;padding:'+(mob?'0 12px 30px':'0 22px 30px')+'">'+inner+(theme==='nymesis'?nymFooter():'')+'</div>';}
 function renderNymesisChrome(t,c){
   var mob=isMobile();
@@ -4275,6 +4275,32 @@ body.nymesis #nym-snow-btn{border-radius:4px;border:2px solid #d9c9a0;background
     });
   }
   function deco(){if(!decoQ)decoQ=requestAnimationFrame(decorate);}
+  // ---- Nymesis footer: a pixel snow heap under the link icons. Pure CSS on .nym-foot,
+  // so it survives every re-render of the page.
+  function pile(N,H,hf){               // hf(x): snow height in cells
+    var t=[],x,d={o:'',w:'',b:''};
+    for(x=0;x<N;x++)t.push(H-Math.max(0,Math.min(H,Math.round(hf(x)))));
+    function seg(k,x,y,h){if(h>0)d[k]+='M'+x+' '+y+'h1v'+h+'h-1z';}
+    for(x=0;x<N;x++){var y=t[x];if(y>=H)continue;
+      var l=x>0?t[x-1]:H,r=x<N-1?t[x+1]:H;
+      var o=Math.max(1,Math.min(H-1-y,Math.max(l,r)-y));
+      seg('o',x,y,o);seg('w',x,y+o,H-1-y-o);seg('b',x,H-1,1);
+    }
+    return "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 "+N+" "+H+"' preserveAspectRatio='none' shape-rendering='crispEdges'>"+
+      "<path fill='#ffffff' d='"+d.w+"'/><path fill='#a7bfdc' d='"+d.o+"'/><path fill='#b4c9e2' d='"+d.b+"'/></svg>";
+  }
+  function footSnow(){
+    var N=270,H=22,c=N/2;
+    function hump(x,at,rad,h,p){var q=Math.abs(x+.5-at)/rad;return q>=1?0:h*Math.pow(1-Math.pow(q,p),.9);}
+    var heap=pile(N,H,function(x){
+        return Math.max(hump(x,c,105,19.5+.8*Math.sin(x*.19)+.5*Math.sin(x*.07+2),4),hump(x,c-108,24,8,2),hump(x,c+108,22,6,2));});
+    var st=document.createElement('style');st.id='nym-foot-snow';
+    st.textContent='body.nym-winter.nymesis .nym-foot{position:relative;padding-bottom:28px!important}'+
+      'body.nym-winter.nymesis .nym-foot>*{position:relative;z-index:1}'+
+      'body.nym-winter.nymesis .nym-foot::after{content:"";position:absolute;bottom:0;left:50%;width:min(540px,100%);height:44px;transform:translateX(-50%);pointer-events:none;z-index:0;image-rendering:pixelated;'+
+        'background:url("data:image/svg+xml,'+encodeURIComponent(heap)+'") no-repeat 0 0/100% 100%}';
+    document.head.appendChild(st);
+  }
   function layer(img,cls){var i=document.createElement('i');i.style.backgroundImage=img;i.className=cls;garland.appendChild(i);}
   function start(){
     if(!canvas){canvas=document.createElement('canvas');canvas.id='nym-snow';canvas.setAttribute('aria-hidden','true');ctx=canvas.getContext('2d');document.body.appendChild(canvas);window.addEventListener('resize',function(){if(canvas.style.display!=='none'){size();seed();if(reduce)draw();}});}
@@ -4295,6 +4321,7 @@ body.nymesis #nym-snow-btn{border-radius:4px;border:2px solid #d9c9a0;background
   function init(){
     btn=document.createElement('button');btn.id='nym-snow-btn';btn.type='button';btn.textContent='❄';btn.title='Snow on / off';btn.setAttribute('aria-label','Snow on / off');
     btn.onclick=function(){try{localStorage.setItem(KEY,wanted()?'off':'on');}catch(e){}sync();};
+    footSnow();
     if(typeof renderHeader==='function'){var rh0=renderHeader;renderHeader=function(){var x=rh0.apply(this,arguments);deco();return x;};}
     window.addEventListener('resize',deco);
     if(document.fonts&&document.fonts.ready)document.fonts.ready.then(deco);

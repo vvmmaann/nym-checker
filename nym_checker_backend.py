@@ -4260,11 +4260,12 @@ async def _fetch_node_economics(node_id, owner=None, perf=None):
         except Exception: pass
         out["operating_cost"] = _unym((cp.get("interval_operating_cost") or {}).get("amount"))
         out["unique_delegations"] = rw.get("unique_delegations")
+        op, de = _unym(rw.get("operator")), _unym(rw.get("delegates"))
+        if op is not None and de is not None:
+            out["total_stake"] = round(op + de, 6)
     if owner:
         out["owner"] = owner
         out["owner_balance"] = bal
-    if out.get("saturation_uncapped") is not None and sp:
-        out["total_stake"] = round(out["saturation_uncapped"] * sp, 6)
     out["dp_backed"] = _dp_backed.get(node_id)
     # typical per-epoch reward: remember the last non-zero estimate (when the node was in the set)
     _rpe = out.get("reward_per_epoch")

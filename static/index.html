@@ -1203,6 +1203,7 @@ function nymStakeConnect(){nymEnsureWallet().then(function(a){if(a){renderHeader
 function nymStakeMax(){
   if(!_stakeBal||_stakeBal.balance==null)return;
   var mx=Math.max(0,Math.floor(_stakeBal.balance-1)); // reserve ~1 NYM for gas
+  if(_stakeModal)_stakeModal.amt=String(mx);
   var inp=document.getElementById('stakeAmt');if(inp){inp.value=String(mx);nymStakeWarn();}
 }
 function nymLoadCosmjs(){
@@ -1218,7 +1219,7 @@ function nymLoadCosmjs(){
 }
 function nymOpenStake(node_id,ip,sat,stake,prefill){
   var r=(_nymTable||[]).find(function(x){return x.node_id===node_id;});
-  _stakeModal={node_id:node_id,ip:ip||(r&&r.ip)||'',moniker:(r&&r.moniker)||ip||('Node '+node_id),saturation:(sat!=null?sat:(r&&r.saturation)),total_stake:(stake!=null?stake:(r&&r.total_stake)),prefill:(prefill!=null&&prefill>0?prefill:null)};
+  _stakeModal={node_id:node_id,ip:ip||(r&&r.ip)||'',moniker:(r&&r.moniker)||ip||('Node '+node_id),saturation:(sat!=null?sat:(r&&r.saturation)),total_stake:(stake!=null?stake:(r&&r.total_stake)),amt:(prefill!=null&&prefill>0?String(prefill):'')};
   _stakeBusy=false;_stakeMsg=null;_stakeBal=null;renderStakeModal();nymScrollLock();
   if(_wallet&&_wallet.address)nymStakeFetchBal();
 }
@@ -1249,7 +1250,7 @@ function renderStakeModal(){
     h+='<div onclick="nymStakeConnect()" style="font-size:12px;color:#00B37A;cursor:pointer;margin-bottom:6px;font-weight:600">🔗 '+(t.stakeConnectBal||'Connect Keplr to see balance & Max')+'</div>';
   }
   h+='<label style="font-size:11px;color:'+c.tx3+';text-transform:uppercase;letter-spacing:.05em">'+(t.stakeAmount||'Amount (NYM)')+'</label>';
-  h+='<input id="stakeAmt" type="number" min="0" step="1" placeholder="0" value="'+((m.prefill!=null)?m.prefill:'')+'"'+(_stakeBusy?' disabled':'')+' oninput="nymStakeWarn()" style="width:100%;background:'+c.bg3+';border:1px solid '+c.brd+';border-radius:8px;padding:11px 12px;color:'+c.tx+';font-family:JetBrains Mono,monospace;font-size:16px;margin:6px 0 2px;outline:none">';
+  h+='<input id="stakeAmt" type="number" min="0" step="1" placeholder="0" value="'+esc(m.amt||'')+'"'+(_stakeBusy?' disabled':'')+' oninput="_stakeModal.amt=this.value;nymStakeWarn()" style="width:100%;background:'+c.bg3+';border:1px solid '+c.brd+';border-radius:8px;padding:11px 12px;color:'+c.tx+';font-family:JetBrains Mono,monospace;font-size:16px;margin:6px 0 2px;outline:none">';
   h+='<div id="stakeWarn" style="font-size:11px;min-height:15px;margin-bottom:8px"></div>';
   if(_stakeMsg){
     var isOk=_stakeMsg.t==='ok',isErr=_stakeMsg.t==='err';
@@ -1260,7 +1261,10 @@ function renderStakeModal(){
   h+='<button onclick="nymSubmitStake()"'+(_stakeBusy?' disabled':'')+' style="width:100%;background:'+(_stakeBusy?c.bg3:'#00E599')+';border:none;border-radius:9px;padding:12px;color:'+(_stakeBusy?c.tx3:'#04120C')+';font-size:14px;font-weight:700;cursor:'+(_stakeBusy?'default':'pointer')+';font-family:Outfit,sans-serif">'+(_stakeBusy?(t.stakeBusy||'Signing in Keplr…'):(t.stakeConfirm||'Delegate via Keplr'))+'</button>';
   h+='<div style="font-size:10px;color:'+c.tx4+';margin-top:8px;text-align:center">'+(t.stakeNote||'You approve and sign in Keplr. Try a small amount first.')+'</div>';
   h+='</div></div>';
+  var foc=document.activeElement&&document.activeElement.id==='stakeAmt';
   el.innerHTML=h;
+  nymStakeWarn();
+  if(foc&&!_stakeBusy){var inp=document.getElementById('stakeAmt');if(inp)inp.focus();}
 }
 function nymSubmitStake(){
   if(_stakeBusy||!_stakeModal)return;
@@ -1399,7 +1403,9 @@ function nymRecRow(c,t,r,headroom,stakeAmt,badge){
   var over=(stakeAmt>0&&headroom!=null&&headroom<stakeAmt);
   var h='<div style="background:'+c.bg3+';border:1px solid '+c.brd+';border-radius:9px;padding:9px 11px;display:flex;align-items:center;gap:10px">';
   if(badge)h+='<div style="font-size:12px;font-weight:800;color:#00E599;flex-shrink:0;min-width:16px;text-align:center">'+badge+'</div>';
-  h+='<div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:600;color:'+c.tx+';overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+(r.country?flag(r.country)+' ':'')+esc(r.moniker||('Node '+r.node_id))+'</div>';
+  var nm=esc(r.moniker||('Node '+r.node_id));
+  if(r.ip)nm='<a href="/?node='+encodeURIComponent(r.ip)+'" target="_blank" rel="noopener" style="color:inherit;text-decoration:none" onmouseover="this.style.textDecoration=\'underline\'" onmouseout="this.style.textDecoration=\'none\'">'+nm+' <span style="color:'+c.tx3+';font-size:11px">↗</span></a>';
+  h+='<div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:600;color:'+c.tx+';overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+(r.country?flag(r.country)+' ':'')+nm+'</div>';
   h+='<div style="font-size:10px;color:'+c.tx3+';font-family:JetBrains Mono,monospace">perf '+(r.perf!=null?Math.round(r.perf*100)+'%':'·')+' · m '+(r.margin!=null?Math.round(r.margin*100)+'%':'·')+' · sat '+(r.saturation!=null?Math.round(r.saturation*100)+'%':'·')+(headroom!=null?' · room '+nfmt(Math.round(headroom)):'')+(stakeAmt>0?' · <b style="color:'+(over?'#FFB224':'#00E599')+'">→ '+nfmt(stakeAmt)+' NYM</b>':'')+'</div></div>';
   h+='<button onclick="nymOpenStake('+r.node_id+',\''+esc(r.ip)+'\','+(r.saturation!=null?r.saturation:'null')+','+(r.total_stake!=null?r.total_stake:'null')+','+(stakeAmt>0?stakeAmt:'null')+')" style="background:#00E599;border:none;border-radius:7px;padding:7px 12px;color:#04120C;font-size:12px;font-weight:700;cursor:pointer;font-family:Outfit,sans-serif;flex-shrink:0">'+(t.recStake||'Stake')+'</button>';
   h+='</div>';return h;
@@ -1420,10 +1426,19 @@ function renderRecommendModal(){
   h+='<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px"><div style="font-size:15px;font-weight:700;color:'+c.tx+'">⚡ '+(t.recTitle||'Where to stake')+'</div><span onclick="nymCloseRecommend()" style="cursor:pointer;color:'+c.tx3+';font-size:18px">✕</span></div>';
   h+='<div style="font-size:12px;color:'+c.tx3+';margin-bottom:12px">'+(t.recSub||'Pick amount + node type. Ranked by performance, low operator margin, active set, and room to saturation.')+'</div>';
   h+='<div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">';
-  h+='<div style="flex:1;min-width:130px"><label style="font-size:10px;color:'+c.tx4+';text-transform:uppercase">'+(t.recAmount||'Amount (NYM, optional)')+'</label><input id="recAmt" type="number" min="0" placeholder="any" value="'+(_recAmt||'')+'" style="width:100%;background:'+c.bg3+';border:1px solid '+c.brd+';border-radius:8px;padding:9px 11px;color:'+c.tx+';font-family:JetBrains Mono,monospace;font-size:14px;margin-top:4px;outline:none"></div>';
-  h+='<div style="flex:1;min-width:130px"><label style="font-size:10px;color:'+c.tx4+';text-transform:uppercase">'+(t.recType||'Node type')+'</label><select id="recType" style="width:100%;background:'+c.bg3+';border:1px solid '+c.brd+';border-radius:8px;padding:9px 11px;color:'+c.tx+';font-size:14px;margin-top:4px;outline:none"><option value="any">'+(t.recAny||'Any')+'</option><option value="mixnode">Mixnode</option><option value="entry-gateway">Entry Gateway</option><option value="exit-gateway">Exit Gateway</option></select></div>';
+  h+='<div style="flex:1;min-width:130px"><label style="font-size:10px;color:'+c.tx4+';text-transform:uppercase">'+(t.recAmount||'Amount (NYM, optional)')+'</label><input id="recAmt" type="number" min="0" placeholder="any" value="'+(_recAmt||'')+'" oninput="nymRecAmtInput(this.value)" style="width:100%;background:'+c.bg3+';border:1px solid '+c.brd+';border-radius:8px;padding:9px 11px;color:'+c.tx+';font-family:JetBrains Mono,monospace;font-size:14px;margin-top:4px;outline:none"></div>';
+  h+='<div style="flex:1;min-width:130px"><label style="font-size:10px;color:'+c.tx4+';text-transform:uppercase">'+(t.recType||'Node type')+'</label><select id="recType" style="width:100%;background:'+c.bg3+';border:1px solid '+c.brd+';border-radius:8px;padding:9px 11px;color:'+c.tx+';font-size:14px;margin-top:4px;outline:none">'+[['any',(t.recAny||'Any')],['mixnode','Mixnode'],['entry-gateway','Entry Gateway'],['exit-gateway','Exit Gateway']].map(function(o){return '<option value="'+o[0]+'"'+(_recType===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></div>';
   h+='</div>';
   h+='<button onclick="nymRunRecommend()" style="width:100%;background:#00E599;border:none;border-radius:9px;padding:11px;color:#04120C;font-size:14px;font-weight:700;cursor:pointer;font-family:Outfit,sans-serif;margin-bottom:12px">'+(t.recFind||'Find best nodes')+'</button>';
+  h+='<div id="recRes">'+nymRecResultsHtml(c,t)+'</div>';
+  h+='</div></div>';el.innerHTML=h;
+}
+function nymRecAmtInput(v){
+  _recAmt=parseFloat(v)||0;
+  var el=document.getElementById('recRes');if(el&&_recScored)el.innerHTML=nymRecResultsHtml(C(),T[lang]||T.en);
+}
+function nymRecResultsHtml(c,t){
+  var h='';
   if(_recLoading){h+='<div style="text-align:center;color:'+c.tx3+';padding:12px"><span class="material-icons" style="animation:spin 1s linear infinite;font-size:18px;vertical-align:middle">sync</span> '+(t.recLoadingT||'Loading network…')+'</div>';}
   else if(_recScored){
     if(!_recScored.length){h+='<div style="color:'+c.tx3+';font-size:12px;padding:8px">'+(t.recNone||'No matching nodes.')+'</div>';}
@@ -1450,7 +1465,7 @@ function renderRecommendModal(){
     }
     h+='<div style="font-size:10px;color:'+c.tx4+';margin-top:10px">'+(t.recNote||'Rank = perf × (1−margin) × config × in-set. Split keeps each node under saturation. Not financial advice.')+'</div>';
   }
-  h+='</div></div>';el.innerHTML=h;
+  return h;
 }
 function setType(v){filterMode=(!v||v==='all')?null:v;selected=null;walletSelected=null;walletDetail=null;operatorSelected=null;providerSelected=null;deploySelected=null;page='nodes';history.replaceState(null,'','/');renderHeader();renderContent();}
 function nymOnSearch(v){

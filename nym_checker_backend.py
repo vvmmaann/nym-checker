@@ -2623,7 +2623,7 @@ def _network_stake_nym():
     return round(sum(e.get("stake") or 0 for e in _bonded_econ.values()), 2)
 
 
-def _family_members_view(fam, nodes_by_id, active_ids):
+def _family_members_view(fam, nodes_by_id, active_ids, ref):
     """Member rows of one family (nym-api stake joined with the caches /api/nymesis reads) + aggregates."""
     rows = []
     for m in (fam.get("members") or []):
@@ -2655,7 +2655,21 @@ def _family_members_view(fam, nodes_by_id, active_ids):
             "saturation": eb.get("saturation"),
             "opcost_nym": be.get("opcost"),
             "margin": be.get("margin"),
+            "mode": n.get("mode") or None,
+            "version_status": _build_version_response(n.get("version") or "", ref.get("latest_version", ""), ref.get("prerelease_version")).get("status", "unknown"),
+            "stress": se.get("stress") if se.get("stress_reachable") else None,
+            "config": se.get("config"),
+            "delegations": be.get("delegations"),
+            "pledge_nym": be.get("pledge"),
+            "owner_reward_nym": eb.get("owner_reward"),
+            "total_stake": eb.get("total_stake"),
+            "dp": bool(_dp_backed.get(nid)),
         })
+
+    def total(key):
+        vals = [r[key] for r in rows if r[key] is not None]
+        return round(sum(vals), 6) if vals else None
+
     perfs = [r["perf_24h"] for r in rows if r["perf_24h"] is not None]
     sats = [r["saturation"] for r in rows if r["saturation"] is not None]
     countries, roles, versions = {}, {}, {}
@@ -2674,6 +2688,9 @@ def _family_members_view(fam, nodes_by_id, active_ids):
         "sat_min": min(sats) if sats else None,
         "sat_median": _median(sats),
         "sat_max": max(sats) if sats else None,
+        "owner_reward_nym": total("owner_reward_nym"),
+        "pledge_nym": total("pledge_nym"),
+        "delegations": total("delegations"),
         "countries": countries,
         "roles": roles,
         "versions": versions,
@@ -2709,9 +2726,10 @@ async def families_list():
     nodes_by_id = {n.get("node_id"): n for n in await _cnodes() if n.get("node_id") is not None}
     active_ids = await _get_rewarded_set()
     net = _network_stake_nym()
+    ref = load_ref()
     out = []
     for fid, f in _families.items():
-        rows, agg = _family_members_view(f, nodes_by_id, active_ids)
+        rows, agg = _family_members_view(f, nodes_by_id, active_ids, ref)
         tsn, share = _family_stake(f, net)
         out.append({
             "id": fid,
@@ -2726,6 +2744,12 @@ async def families_list():
             "avg_perf": agg["avg_perf"],
             "countries": len(agg["countries"]),
             "roles": agg["roles"],
+            "delegations": agg["delegations"],
+            "median_opcost_nym": agg["median_opcost_nym"],
+            "median_margin": agg["median_margin"],
+            "owner_reward_nym": agg["owner_reward_nym"],
+            "pledge_nym": agg["pledge_nym"],
+            "sat_median": agg["sat_median"],
         })
     out.sort(key=lambda x: (-x["total_stake_nym"], x["id"]))
     lr = _families_meta["last_refresh"]
@@ -2743,7 +2767,7 @@ async def family_detail(family_id: int):
         return JSONResponse({"error": "family not found"}, status_code=404)
     nodes_by_id = {n.get("node_id"): n for n in await _cnodes() if n.get("node_id") is not None}
     active_ids = await _get_rewarded_set()
-    rows, agg = _family_members_view(f, nodes_by_id, active_ids)
+    rows, agg = _family_members_view(f, nodes_by_id, active_ids, load_ref())
     tsn, share = _family_stake(f, _network_stake_nym())
     now = time.time()
     pending = []

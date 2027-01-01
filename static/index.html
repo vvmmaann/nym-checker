@@ -1090,6 +1090,24 @@ Object.assign(T.tr,{navNodes:"Node'lar",chipAll:"TÜMÜ",chipActive:"AKTİF",chi
 Object.assign(T.de,{navNodes:"Nodes",chipAll:"ALLE",chipActive:"AKTIV",chipOutdated:"VERALTET"});
 Object.assign(T.fr,{navNodes:"Nœuds",chipAll:"TOUS",chipActive:"ACTIFS",chipOutdated:"OBSOLÈTES"});
 Object.assign(T.it,{navNodes:"Nodi",chipAll:"TUTTI",chipActive:"ATTIVI",chipOutdated:"OBSOLETI"});
+Object.assign(T.en,{recSub:"Pick an amount and a node type. Nodes are ranked by the expected return to a delegator.",recNote:"Counts stake, performance, operating cost, margin and the chance to be in the active set. Full nodes and problem nodes are left out. An estimate, not financial advice."});
+Object.assign(T.ru,{recSub:"Выбери сумму и тип ноды. Ноды стоят по ожидаемому доходу делегатора.",recNote:"Учитываются стейк, производительность, операционные расходы, маржа и шанс попасть в активный сет. Заполненные и проблемные ноды не показываются. Это оценка, не финансовый совет."});
+Object.assign(T.uk,{recSub:"Обери суму й тип ноди. Ноди розташовані за очікуваним доходом делегатора.",recNote:"Враховано стейк, продуктивність, операційні витрати, маржу та шанс потрапити в активний сет. Заповнені й проблемні ноди не показано. Це оцінка, не фінансова порада."});
+Object.assign(T.zh,{recSub:"选择数量和节点类型。节点按委托人的预期收益排序。",recNote:"计入质押量、性能、运营成本、利润率和进入活跃集的概率。已满和有问题的节点不显示。仅为估算，不构成投资建议。"});
+Object.assign(T.es,{recSub:"Elige la cantidad y el tipo de nodo. Los nodos se ordenan por el rendimiento esperado para el delegador.",recNote:"Cuenta el stake, el rendimiento técnico, el coste operativo, el margen y la probabilidad de entrar en el set activo. No se muestran los nodos llenos ni los problemáticos. Es una estimación, no asesoramiento financiero."});
+Object.assign(T.tr,{recSub:"Miktarı ve node türünü seç. Node'lar, delege edenin beklenen getirisine göre sıralanır.",recNote:"Stake, performans, işletme maliyeti, marj ve aktif sete girme olasılığı hesaba katılır. Dolu ve sorunlu node'lar gösterilmez. Bu bir tahmindir, yatırım tavsiyesi değildir."});
+Object.assign(T.de,{recSub:"Betrag und Node-Typ wählen. Die Nodes sind nach dem erwarteten Ertrag für Delegatoren sortiert.",recNote:"Berücksichtigt Stake, Performance, Betriebskosten, Marge und die Chance auf das aktive Set. Volle und problematische Nodes werden nicht gezeigt. Eine Schätzung, keine Finanzberatung."});
+Object.assign(T.fr,{recSub:"Choisissez un montant et un type de nœud. Les nœuds sont classés selon le rendement attendu pour le délégateur.",recNote:"Prend en compte le stake, la performance, le coût d'exploitation, la marge et la probabilité d'entrer dans le set actif. Les nœuds pleins ou à problèmes ne sont pas affichés. Estimation, pas un conseil financier."});
+Object.assign(T.it,{recSub:"Scegli l'importo e il tipo di nodo. I nodi sono ordinati per rendimento atteso per il delegatore.",recNote:"Considera stake, performance, costo operativo, margine e probabilità di entrare nel set attivo. I nodi pieni e quelli problematici non vengono mostrati. È una stima, non una consulenza finanziaria."});
+Object.assign(T.en,{recYear:"~{p}% a year"});
+Object.assign(T.ru,{recYear:"~{p}% в год"});
+Object.assign(T.uk,{recYear:"~{p}% на рік"});
+Object.assign(T.zh,{recYear:"年化约 {p}%"});
+Object.assign(T.es,{recYear:"~{p}% al año"});
+Object.assign(T.tr,{recYear:"yılda ~%{p}"});
+Object.assign(T.de,{recYear:"~{p}% pro Jahr"});
+Object.assign(T.fr,{recYear:"~{p}% par an"});
+Object.assign(T.it,{recYear:"~{p}% all'anno"});
 (function(){var g={en:'Guide',ru:'Гайд',uk:'Гайд',zh:'指南',es:'Guía',tr:'Rehber',de:'Anleitung',fr:'Guide',it:'Guida'};for(var l in g){if(T[l])T[l].guideTab=g[l];}})();
 var LANGS=[['en','English'],['ru','\u0420\u0443\u0441\u0441\u043a\u0438\u0439'],['uk','\u0423\u043a\u0440\u0430\u0457\u043d\u0441\u044c\u043a\u0430'],['zh','\u4e2d\u6587'],['es','Espa\u00f1ol'],['tr','T\u00fcrk\u00e7e'],['de','Deutsch'],['fr','Fran\u00e7ais'],['it','Italiano']];
 var MC={"mixnode":"#A78BFA","entry-gateway":"#38BDF8","exit-gateway":"#F472B6"};
@@ -1375,9 +1393,9 @@ function nymClaim(kind){
   })();
 }
 // ===== "Where to stake" recommender =====
-var _recModal=false,_recScored=null,_recLoading=false,_recAmt=0,_recType='any';
-function nymRecBtnHtml(c){return '<button onclick="nymOpenRecommend()" title="Where to stake" style="background:#00E59915;border:1px solid #00E59950;border-radius:6px;padding:5px 10px;color:#00B37A;font-size:11px;font-weight:600;cursor:pointer;font-family:Outfit,sans-serif">⚡ '+((T[lang]||T.en).recBtn||'Where to stake')+'</button>';}
-function nymOpenRecommend(){_recModal=true;_recScored=null;_recLoading=false;renderRecommendModal();nymScrollLock();}
+var _recModal=false,_recScored=null,_recLoading=false,_recAmt=0,_recType='any',_nymRewards=null;
+function nymRecBtnHtml(c){return '<button onclick="nymOpenRecommend()" title="'+esc((T[lang]||T.en).recBtn||'Where to stake')+'" style="background:#00E59915;border:1px solid #00E59950;border-radius:6px;padding:5px 10px;color:#00B37A;font-size:11px;font-weight:600;cursor:pointer;font-family:Outfit,sans-serif">⚡ '+((T[lang]||T.en).recBtn||'Where to stake')+'</button>';}
+function nymOpenRecommend(){if(!nfData)nfLoad();_recModal=true;_recScored=null;_recLoading=false;renderRecommendModal();nymScrollLock();}
 function nymCloseRecommend(){_recModal=false;renderRecommendModal();}
 // ===== Embed: let an operator drop a live, auto-updating view of their nodes into any site =====
 var _embedModal=false,_embedTheme='nymesis',_embedH=1000;
@@ -1410,39 +1428,53 @@ function renderEmbedModal(){
   h+='</div></div>';
   el.innerHTML=h;nymScrollLock();
 }
-function nymScoreAll(type){
-  var rows=(_nymTable||[]).slice();
-  if(type&&type!=='any')rows=rows.filter(function(r){return r.mode===type;});
-  var scored=rows.map(function(r){
-    var perf=(r.perf!=null?r.perf:0),config=(r.config!=null?r.config:0.5);
-    var margin=(r.margin!=null?Math.max(0,Math.min(0.95,r.margin)):0.2);
-    var headroom=(r.saturation!=null&&r.saturation>0&&r.total_stake!=null)?(r.total_stake*(1-r.saturation)/r.saturation):null;
-    var activeMul=r.active?1:0.25;
-    var verMul=(r.version_status&&r.version_status!=='current'&&r.version_status!=='ahead')?0.7:1;
-    return {r:r,base:perf*(1-margin)*config*activeMul*verMul,headroom:headroom};
+// expected yearly return of a delegation: reward per epoch in the active set, minus the
+// operating cost and the margin, times the chance to be picked (stake x performance^20)
+function nymScoreAll(type,amount){
+  var N=_nymRewards,all=_nymTable||[],sum={m:0,g:0};
+  if(!N||!N.saturation_point||!N.epoch_budget)return [];
+  var grp=function(r){return r.mode==='mixnode'?'m':'g';};
+  var sat=function(stake){return Math.min(1,stake/N.saturation_point);};
+  var weight=function(r,stake){return sat(stake)*Math.pow(r.perf||0,20);};
+  all.forEach(function(r){sum[grp(r)]+=weight(r,r.total_stake||0);});
+  var slots={m:N.mix_slots,g:N.gateway_slots},a=N.sybil_resistance,scored=[];
+  all.forEach(function(r){
+    if(type&&type!=='any'&&r.mode!==type)return;
+    if(nfMap[r.node_id]||!r.total_stake||!r.perf||r.margin==null||r.opcost==null)return;
+    var headroom=N.saturation_point-r.total_stake;
+    if(headroom<1000)return;
+    var stake=r.total_stake+Math.min(amount||1000,headroom),s=sat(stake),p=r.perf;
+    var reward=p*N.epoch_budget/(N.mix_slots+N.gateway_slots)*s*(1+a*sat(r.pledge||0))/(1+a);
+    var profit=Math.max(0,reward-r.opcost*p/720)*(1-r.margin);
+    scored.push({r:r,base:profit/stake*Math.min(1,slots[grp(r)]*weight(r,stake)/sum[grp(r)])*8760,headroom:headroom});
   });
-  scored.sort(function(a,b){return b.base-a.base;});
+  scored.sort(function(x,y){return y.base-x.base;});
   return scored;
 }
 function nymBuildSplit(scored,amount){
+  var even=nymFillSplit(scored,amount,amount/8);
+  return even.unallocated?[even,nymFillSplit(scored,amount,1)].sort(function(a,b){return a.unallocated-b.unallocated;})[0]:even;
+}
+// minPart keeps the parts big enough for the whole amount to fit into 8 nodes
+function nymFillSplit(scored,amount,minPart){
   var plan=[],remaining=amount;
   for(var i=0;i<scored.length&&remaining>0.5;i++){
     var x=scored[i];if(x.headroom==null||x.headroom<=0)continue;
     var give=Math.min(remaining,Math.floor(x.headroom*0.95));
-    if(give<1)continue;
-    plan.push({r:x.r,amount:give,headroom:x.headroom});remaining-=give;
+    if(give<1||give<Math.min(remaining,minPart))continue;
+    plan.push({r:x.r,amount:give,headroom:x.headroom,base:x.base});remaining-=give;
     if(plan.length>=8)break;
   }
   return {plan:plan,unallocated:Math.max(0,Math.round(remaining))};
 }
-function nymRecRow(c,t,r,headroom,stakeAmt,badge){
+function nymRecRow(c,t,r,headroom,stakeAmt,badge,apy){
   var over=(stakeAmt>0&&headroom!=null&&headroom<stakeAmt);
   var h='<div style="background:'+c.bg3+';border:1px solid '+c.brd+';border-radius:9px;padding:9px 11px;display:flex;align-items:center;gap:10px">';
   if(badge)h+='<div style="font-size:12px;font-weight:800;color:#00E599;flex-shrink:0;min-width:16px;text-align:center">'+badge+'</div>';
   var nm=esc(r.moniker||('Node '+r.node_id));
   if(r.ip)nm='<a href="/?node='+encodeURIComponent(r.ip)+'" target="_blank" rel="noopener" style="color:inherit;text-decoration:none" onmouseover="this.style.textDecoration=\'underline\'" onmouseout="this.style.textDecoration=\'none\'">'+nm+' <span style="color:'+c.tx3+';font-size:11px">↗</span></a>';
   h+='<div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:600;color:'+c.tx+';overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+(r.country?flag(r.country)+' ':'')+nm+'</div>';
-  h+='<div style="font-size:10px;color:'+c.tx3+';font-family:JetBrains Mono,monospace">perf '+(r.perf!=null?Math.round(r.perf*100)+'%':'·')+' · m '+(r.margin!=null?Math.round(r.margin*100)+'%':'·')+' · sat '+(r.saturation!=null?Math.round(r.saturation*100)+'%':'·')+(headroom!=null?' · room '+nfmt(Math.round(headroom)):'')+(stakeAmt>0?' · <b style="color:'+(over?'#FFB224':'#00E599')+'">→ '+nfmt(stakeAmt)+' NYM</b>':'')+'</div></div>';
+  h+='<div style="font-size:10px;color:'+c.tx3+';font-family:JetBrains Mono,monospace"><b style="color:'+c.tx+'">'+esc(t.recYear).replace('{p}',(apy*100).toFixed(1))+'</b> · perf '+(r.perf!=null?Math.round(r.perf*100)+'%':'·')+' · m '+(r.margin!=null?Math.round(r.margin*100)+'%':'·')+' · sat '+(r.saturation!=null?Math.round(r.saturation*100)+'%':'·')+' · cost '+(r.opcost!=null?nfmt(Math.round(r.opcost)):'·')+(headroom!=null?' · room '+nfmt(Math.round(headroom)):'')+(stakeAmt>0?' · <b style="color:'+(over?'#FFB224':'#00E599')+'">→ '+nfmt(stakeAmt)+' NYM</b>':'')+'</div></div>';
   h+='<button onclick="nymOpenStake('+r.node_id+',\''+esc(r.ip)+'\','+(r.saturation!=null?r.saturation:'null')+','+(r.total_stake!=null?r.total_stake:'null')+','+(stakeAmt>0?stakeAmt:'null')+')" style="background:#00E599;border:none;border-radius:7px;padding:7px 12px;color:#04120C;font-size:12px;font-weight:700;cursor:pointer;font-family:Outfit,sans-serif;flex-shrink:0">'+(t.recStake||'Stake')+'</button>';
   h+='</div>';return h;
 }
@@ -1450,8 +1482,8 @@ function nymRunRecommend(){
   var amt=parseFloat((document.getElementById('recAmt')||{}).value||'')||0;
   var type=(document.getElementById('recType')||{}).value||'any';
   _recAmt=amt;_recType=type;
-  if(!_nymTable){_recLoading=true;renderRecommendModal();fetch('/api/nymesis').then(function(r){return r.json();}).then(function(d){_nymTable=d.rows||[];_nymTableEpoch=d.epoch;_recLoading=false;_recScored=nymScoreAll(type);renderRecommendModal();}).catch(function(){_recLoading=false;_recScored=[];renderRecommendModal();});return;}
-  _recScored=nymScoreAll(type);renderRecommendModal();
+  _recLoading=true;renderRecommendModal();
+  fetch('/api/nymesis').then(function(r){return r.json();}).then(function(d){_nymTable=d.rows||[];_nymTableEpoch=d.epoch;_nymRewards=d.rewards;_recLoading=false;_recScored=nymScoreAll(_recType,_recAmt);renderRecommendModal();}).catch(function(){_recLoading=false;_recScored=[];renderRecommendModal();});
 }
 function renderRecommendModal(){
   var el=document.getElementById('recmodal');if(!el){el=document.createElement('div');el.id='recmodal';document.body.appendChild(el);}
@@ -1463,7 +1495,7 @@ function renderRecommendModal(){
   h+='<div style="font-size:12px;color:'+c.tx3+';margin-bottom:12px">'+(t.recSub||'Pick amount + node type. Ranked by performance, low operator margin, active set, and room to saturation.')+'</div>';
   h+='<div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">';
   h+='<div style="flex:1;min-width:130px"><label style="font-size:10px;color:'+c.tx4+';text-transform:uppercase">'+(t.recAmount||'Amount (NYM, optional)')+'</label><input id="recAmt" type="number" min="0" placeholder="any" value="'+(_recAmt||'')+'" oninput="nymRecAmtInput(this.value)" style="width:100%;background:'+c.bg3+';border:1px solid '+c.brd+';border-radius:8px;padding:9px 11px;color:'+c.tx+';font-family:JetBrains Mono,monospace;font-size:14px;margin-top:4px;outline:none"></div>';
-  h+='<div style="flex:1;min-width:130px"><label style="font-size:10px;color:'+c.tx4+';text-transform:uppercase">'+(t.recType||'Node type')+'</label><select id="recType" style="width:100%;background:'+c.bg3+';border:1px solid '+c.brd+';border-radius:8px;padding:9px 11px;color:'+c.tx+';font-size:14px;margin-top:4px;outline:none">'+[['any',(t.recAny||'Any')],['mixnode','Mixnode'],['entry-gateway','Entry Gateway'],['exit-gateway','Exit Gateway']].map(function(o){return '<option value="'+o[0]+'"'+(_recType===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></div>';
+  h+='<div style="flex:1;min-width:130px"><label style="font-size:10px;color:'+c.tx4+';text-transform:uppercase">'+(t.recType||'Node type')+'</label><select id="recType" onchange="if(_recScored)nymRunRecommend()" style="width:100%;background:'+c.bg3+';border:1px solid '+c.brd+';border-radius:8px;padding:9px 11px;color:'+c.tx+';font-size:14px;margin-top:4px;outline:none">'+[['any',(t.recAny||'Any')],['mixnode','Mixnode'],['entry-gateway','Entry Gateway'],['exit-gateway','Exit Gateway']].map(function(o){return '<option value="'+o[0]+'"'+(_recType===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></div>';
   h+='</div>';
   h+='<button onclick="nymRunRecommend()" style="width:100%;background:#00E599;border:none;border-radius:9px;padding:11px;color:#04120C;font-size:14px;font-weight:700;cursor:pointer;font-family:Outfit,sans-serif;margin-bottom:12px">'+(t.recFind||'Find best nodes')+'</button>';
   h+='<div id="recRes">'+nymRecResultsHtml(c,t)+'</div>';
@@ -1471,7 +1503,7 @@ function renderRecommendModal(){
 }
 function nymRecAmtInput(v){
   _recAmt=parseFloat(v)||0;
-  var el=document.getElementById('recRes');if(el&&_recScored)el.innerHTML=nymRecResultsHtml(C(),T[lang]||T.en);
+  var el=document.getElementById('recRes');if(el&&_recScored){_recScored=nymScoreAll(_recType,_recAmt);el.innerHTML=nymRecResultsHtml(C(),T[lang]||T.en);}
 }
 function nymRecResultsHtml(c,t){
   var h='';
@@ -1482,13 +1514,13 @@ function nymRecResultsHtml(c,t){
       var fitters=_recScored.filter(function(x){return x.headroom!=null&&x.headroom>=_recAmt;}).slice(0,3);
       if(fitters.length){
         h+='<div style="font-size:12px;font-weight:700;color:'+c.tx+';margin:2px 0 6px">🎯 '+(t.recOne||'Fits in one node')+'</div><div style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px">';
-        fitters.forEach(function(x){h+=nymRecRow(c,t,x.r,x.headroom,_recAmt,'🎯');});
+        fitters.forEach(function(x){h+=nymRecRow(c,t,x.r,x.headroom,_recAmt,'🎯',x.base);});
         h+='</div>';
       }
       var sp=nymBuildSplit(_recScored,_recAmt);
-      if(sp.plan.length){
+      if(sp.plan.length>1||(sp.plan.length&&!fitters.length)){
         h+='<div style="font-size:12px;font-weight:700;color:'+c.tx+';margin:2px 0 6px">✂ '+(t.recSplit||'Split across nodes')+' ('+sp.plan.length+')</div><div style="display:flex;flex-direction:column;gap:6px">';
-        sp.plan.forEach(function(p,i){h+=nymRecRow(c,t,p.r,p.headroom,p.amount,String(i+1));});
+        sp.plan.forEach(function(p,i){h+=nymRecRow(c,t,p.r,p.headroom,p.amount,String(i+1),p.base);});
         h+='</div>';
         if(sp.unallocated>0)h+='<div style="font-size:11px;color:#FFB224;margin-top:6px">⚠ '+(t.recUnalloc||'Network near saturation — could not place')+' '+nfmt(sp.unallocated)+' NYM.</div>';
       }
@@ -1496,7 +1528,7 @@ function nymRecResultsHtml(c,t){
     }
     else{
       h+='<div style="display:flex;flex-direction:column;gap:6px">';
-      _recScored.slice(0,6).forEach(function(x,i){h+=nymRecRow(c,t,x.r,x.headroom,0,String(i+1));});
+      _recScored.slice(0,6).forEach(function(x,i){h+=nymRecRow(c,t,x.r,x.headroom,0,String(i+1),x.base);});
       h+='</div>';
     }
     h+='<div style="font-size:10px;color:'+c.tx4+';margin-top:10px">'+(t.recNote||'Rank = perf × (1−margin) × config × in-set. Split keeps each node under saturation. Not financial advice.')+'</div>';
@@ -1558,7 +1590,7 @@ function renderHeader(){
     +'<option value="mixnode"'+(filterMode==='mixnode'?' selected':'')+'>'+(t.mix||'Mixnode')+'</option>'
     +'<option value="entry-gateway"'+(filterMode==='entry-gateway'?' selected':'')+'>'+(t.entry||'Entry GW')+'</option>'
     +'<option value="exit-gateway"'+(filterMode==='exit-gateway'?' selected':'')+'>'+(t.exit||'Exit GW')+'</option></select>';
-  var _leftGrp='<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">'+(page==='nodes'?_typeSel:'')+ftab('⚡ '+(t.stakeTab||'Stake'),false,"nymOpenRecommend()",A().success)+'</div>';
+  var _leftGrp='<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">'+(page==='nodes'?_typeSel:'')+'</div>';
   var _rightGrp='<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">'+ftab((t.network||'Network'),page==='network',"setPage('network')",A().success)+ftab((t.insights||'Insights'),page==='insights',"setPage('insights')",A().warn)+ftab((t.famTab||'Families'),page==='families',"setPage('families')",A().roleMix)+ftab((t.planTab||'Plan'),page==='plan',"setPage('plan')",A().info)+ftab('⚑ '+esc(t.nfTab),page==='problems',"setPage('problems')",A().warn)+ftab('📘 '+(t.guideTab||'Guide'),false,"location.href='/guide'",A().success)+(page==='nodes'?ftab('⊞ '+(explorerView?(t.listView||'List'):(t.tblView||'Table')),explorerView,"toggleExplorer()",A().roleMix):'')+(page==='nodes'?ftab('⧉ '+(t.embedBtn||'Embed'),false,"nymOpenEmbed()",A().info):'')+'</div>';
   h+='<div style="display:flex;gap:10px;margin-bottom:10px;flex-wrap:wrap;align-items:center;justify-content:space-between">'+_leftGrp+_rightGrp+'</div>';
   h+='<div style="background:'+c.bg2+';border:1px solid '+c.brd+';border-radius:10px;padding:4px"><input id="si" type="text" aria-label="'+(t.ariaSearch||'Search nodes by IP, moniker, identity or wallet')+'" placeholder="'+(t.phWallet||'IP, hostname, moniker, node id, or n1… wallet')+'" style="width:100%;background:none;border:none;outline:none;padding:10px 12px;color:'+c.tx+';font-family:JetBrains Mono,monospace;font-size:13px"></div>';
@@ -1589,7 +1621,7 @@ function renderNymesisChrome(t,c){
   h+='<div style="margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end">';
   h+='<span class="nym-price" id="nym-price" style="background:#fff;border:1px solid #d9c9a0;color:#6b5a3a">NYM <span class="nym-price-val" style="color:#3a3020">...</span></span>';
   h+=(latestVer?'<span title="Latest nym-node release" style="background:#00E59918;border:1px solid #00E59955;color:#00775a;font-family:Fira Code,monospace;font-size:10px;font-weight:700;padding:5px 8px;border-radius:6px;white-space:nowrap">'+((t.latestBadge||'latest'))+' v'+esc(latestVer)+'</span>':'');
-  h+='<button onclick="nymOpenRecommend()" title="Where to stake" style="background:#00E599;border:none;border-radius:6px;padding:7px 11px;color:#04120C;font-size:11px;font-weight:700;cursor:pointer;font-family:Fira Code,monospace;display:flex;align-items:center;gap:5px"><span class="material-icons" style="font-size:15px">bolt</span>'+(mob?'':(t.recBtn||'Where to stake'))+'</button>';
+  h+='<button onclick="nymOpenRecommend()" title="'+esc((T[lang]||T.en).recBtn||'Where to stake')+'" style="background:#00E599;border:none;border-radius:6px;padding:7px 11px;color:#04120C;font-size:11px;font-weight:700;cursor:pointer;font-family:Fira Code,monospace;display:flex;align-items:center;gap:5px"><span class="material-icons" style="font-size:15px">bolt</span>'+(mob?'':(t.recBtn||'Where to stake'))+'</button>';
   h+=_wallet
     ? '<button onclick="nymWalletClick()" title="'+esc(_wallet.address)+'" style="background:#1af0dc;border:none;border-radius:6px;padding:7px 10px;color:#0a3d38;font-size:11px;font-weight:700;cursor:pointer;font-family:Fira Code,monospace;display:flex;align-items:center;gap:5px"><span class="material-icons" style="font-size:15px">account_balance_wallet</span>'+nymAddrShort()+'</button><button onclick="nymWalletDisconnect()" title="disconnect" style="background:#fff;border:1px solid #d9c9a0;border-radius:6px;padding:6px 8px;color:#6b5a3a;font-size:12px;cursor:pointer">⏻</button>'
     : '<button onclick="nymWalletConnect()" style="background:#1af0dc;border:none;border-radius:6px;padding:7px 12px;color:#0a3d38;font-size:11px;font-weight:700;cursor:pointer;font-family:Fira Code,monospace;display:flex;align-items:center;gap:5px"><span class="material-icons" style="font-size:15px">account_balance_wallet</span>'+(mob?'':'WALLET')+'</button>';

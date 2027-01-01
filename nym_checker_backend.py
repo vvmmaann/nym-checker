@@ -2572,6 +2572,8 @@ async def nymesis_table():
         except Exception:
             pass
     active = await _get_rewarded_set()
+    async with httpx.AsyncClient() as c:
+        await _saturation_point(c)
     ref = load_ref(); latest = ref.get("latest_version", ""); prerelease = ref.get("prerelease_version")
     rows = []
     for n in nodes:
@@ -2608,7 +2610,8 @@ async def nymesis_table():
             "family_id": fam["id"] if fam else None,
             "family_name": fam["name"] if fam else None,
         })
-    return {"count": len(rows), "rows": rows, "epoch": _rewarded_set.get("epoch"), "latest_version": latest}
+    return {"count": len(rows), "rows": rows, "epoch": _rewarded_set.get("epoch"), "latest_version": latest,
+            "rewards": _reward_params.get("network")}
 
 
 # ── Node families (operator groups from the node-families contract) ───────────
@@ -4327,6 +4330,14 @@ async def _saturation_point(client):
         iv = rp.get("interval") if isinstance(rp.get("interval"), dict) else rp
         sp = _unym(iv.get("stake_saturation_point"))
         if sp:
+            rs = rp.get("rewarded_set") or {}
+            _reward_params["network"] = {
+                "saturation_point": sp,
+                "epoch_budget": _unym(iv.get("epoch_reward_budget")),
+                "sybil_resistance": float(iv.get("sybil_resistance") or 0),
+                "mix_slots": int(rs.get("mixnodes") or 0),
+                "gateway_slots": int(rs.get("entry_gateways") or 0) + int(rs.get("exit_gateways") or 0),
+            }
             _reward_params["saturation_point"] = sp
             _reward_params["ts"] = time.time()
     return _reward_params["saturation_point"]

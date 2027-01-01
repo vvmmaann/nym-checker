@@ -1072,6 +1072,15 @@ Object.assign(T.it, {
   probeDisclaimer:"La sonda ufficiale di Nym instrada traffico reale ATTRAVERSO il tuo gateway (ingresso/uscita/WG/dVPN) - complementare ai nostri controlli delle porte in ingresso."
 });
 
+Object.assign(T.en,{nfTab:"Problem nodes",nfTitle:"Problem nodes",nfSub:"Nodes whose uptime or conditions are far outside the norm. Everything is recalculated every 15 minutes: once a node is fixed, it leaves this list by itself.",nfUptime:"uptime {p}% over 30 days",nfGoneSince:"missing from the network since {d}",nfGoneLong:"missing from the network for over 30 days",nfCost:"cost ${usd} a month, ceiling for this hardware ${cap}",nfHwHidden:"hardware not disclosed",nfHw:"{c} cores, {r} GB",nfMargin:"margin {p}%",nfWhy:"how it works",nfErr:"Could not load the list",nfLoading:"Loading…",nfTotal:"Marked nodes",nfOf:"of {n} bonded",nfFUptime:"Poor uptime",nfFCost:"High cost",nfFMargin:"High margin",nfStuck:"Delegated to poor uptime",nfAll:"All",nfEmpty:"No such nodes right now",nfNode:"Node",nfReason:"Reason",nfDelegated:"Delegated, NYM",nfHwCol:"Hardware",nfRules:"How it works",nfR1:"Uptime: average Nym routing score over 30 days below 75%. Hours when the node is missing from the network list count as zero. The mark goes away once the average recovers, or after three days in a row at 90% or more.",nfR2:"Cost: declared operating cost at the average 30-day price (${price}) above $50 a month for up to 2 cores, $200 for 8+ cores with 16+ GB, $100 for everything else and for undisclosed hardware.",nfR3:"Margin: 40% or more. The contract allows 20 to 50%.",nfR4:"Red: poor uptime, or cost and margin together. Yellow: only one of cost and margin.",nfR5:"Hardware is what the node reports about itself. Traffic bills are not visible from outside, so a high cost is a reason to ask the operator, not a verdict."});
+Object.assign(T.ru,{nfTab:"Проблемные ноды",nfTitle:"Проблемные ноды",nfSub:"Ноды, у которых аптайм или условия сильно выходят за рамки обычного. Всё пересчитывается каждые 15 минут: исправилась нода - сама уходит из списка.",nfUptime:"аптайм {p}% за 30 дней",nfGoneSince:"не видна в сети с {d}",nfGoneLong:"не видна в сети больше 30 дней",nfCost:"расходы ${usd} в месяц, потолок для такого железа ${cap}",nfHwHidden:"железо не раскрыто",nfHw:"ядер: {c}, {r} ГБ",nfMargin:"маржа {p}%",nfWhy:"как считается",nfErr:"Не удалось загрузить список",nfLoading:"Загружаю…",nfTotal:"Отмечено нод",nfOf:"из {n} с бондом",nfFUptime:"Плохой аптайм",nfFCost:"Высокие расходы",nfFMargin:"Высокая маржа",nfStuck:"Делегировано при плохом аптайме",nfAll:"Все",nfEmpty:"Сейчас таких нод нет",nfNode:"Нода",nfReason:"Причина",nfDelegated:"Делегировано, NYM",nfHwCol:"Железо",nfRules:"Как считается",nfR1:"Аптайм: средний балл маршрутизации Nym за 30 дней ниже 75%. Часы, когда ноды нет в списке сети, считаются нулём. Метка уходит, когда среднее восстановилось или после трёх дней подряд от 90%.",nfR2:"Расходы: заявленные расходы по средней цене за 30 дней (${price}) выше $50 в месяц для машин до 2 ядер, $200 для машин от 8 ядер и 16 ГБ, $100 для остальных и для нераскрытого железа.",nfR3:"Маржа: от 40%. Контракт разрешает от 20 до 50%.",nfR4:"Красная метка: плохой аптайм либо расходы и маржа вместе. Жёлтая: что-то одно из расходов и маржи.",nfR5:"О железе нода сообщает сама. Счета за трафик снаружи не видны, поэтому высокие расходы - повод спросить оператора, а не приговор."});
+Object.assign(T.uk,{nfTab:"Проблемні ноди",nfTitle:"Проблемні ноди",nfSub:"Ноди, у яких аптайм або умови сильно виходять за межі звичайного. Усе перераховується кожні 15 хвилин: нода виправилася - сама зникає зі списку.",nfUptime:"аптайм {p}% за 30 днів",nfGoneSince:"не видно в мережі з {d}",nfGoneLong:"не видно в мережі понад 30 днів",nfCost:"витрати ${usd} на місяць, межа для такого заліза ${cap}",nfHwHidden:"залізо не розкрито",nfHw:"ядер: {c}, {r} ГБ",nfMargin:"маржа {p}%",nfWhy:"як рахується",nfErr:"Не вдалося завантажити список",nfLoading:"Завантажую…",nfTotal:"Позначено нод",nfOf:"з {n} із бондом",nfFUptime:"Поганий аптайм",nfFCost:"Високі витрати",nfFMargin:"Висока маржа",nfStuck:"Делеговано за поганого аптайму",nfAll:"Усі",nfEmpty:"Зараз таких нод немає",nfNode:"Нода",nfReason:"Причина",nfDelegated:"Делеговано, NYM",nfHwCol:"Залізо",nfRules:"Як рахується",nfR1:"Аптайм: середній бал маршрутизації Nym за 30 днів нижче 75%. Години, коли ноди немає в списку мережі, рахуються як нуль. Позначка зникає, коли середнє відновилося або після трьох днів поспіль від 90%.",nfR2:"Витрати: заявлені витрати за середньою ціною за 30 днів (${price}) вищі за $50 на місяць для машин до 2 ядер, $200 для машин від 8 ядер і 16 ГБ, $100 для решти та для нерозкритого заліза.",nfR3:"Маржа: від 40%. Контракт дозволяє від 20 до 50%.",nfR4:"Червона позначка: поганий аптайм або витрати й маржа разом. Жовта: щось одне з витрат і маржі.",nfR5:"Про залізо нода повідомляє сама. Рахунки за трафік ззовні не видно, тому високі витрати - привід запитати оператора, а не вирок."});
+Object.assign(T.zh,{nfTab:"问题节点",nfTitle:"问题节点",nfSub:"在线率或条件明显超出正常范围的节点。数据每 15 分钟重新计算一次：节点恢复正常后会自动离开此列表。",nfUptime:"30 天在线率 {p}%",nfGoneSince:"自 {d} 起未出现在网络中",nfGoneLong:"超过 30 天未出现在网络中",nfCost:"每月成本 ${usd}，该硬件上限 ${cap}",nfHwHidden:"硬件未公开",nfHw:"{c} 核，{r} GB",nfMargin:"利润率 {p}%",nfWhy:"计算方式",nfErr:"无法加载列表",nfLoading:"加载中…",nfTotal:"已标记节点",nfOf:"共 {n} 个已绑定节点",nfFUptime:"在线率低",nfFCost:"成本高",nfFMargin:"利润率高",nfStuck:"委托给低在线率节点",nfAll:"全部",nfEmpty:"目前没有此类节点",nfNode:"节点",nfReason:"原因",nfDelegated:"委托量，NYM",nfHwCol:"硬件",nfRules:"计算方式",nfR1:"在线率：Nym 路由评分 30 天平均值低于 75%。节点不在网络列表中的小时按零计算。平均值恢复，或连续三天达到 90% 以上后，标记消失。",nfR2:"成本：按 30 天平均价格（${price}）折算的申报运营成本，超过以下每月上限：2 核及以下 $50；8 核以上且 16 GB 以上 $200；其他以及未公开硬件 $100。",nfR3:"利润率：40% 及以上。合约允许 20% 到 50%。",nfR4:"红色：在线率低，或成本与利润率同时超标。黄色：成本和利润率中只有一项超标。",nfR5:"硬件信息由节点自行上报。外部看不到流量费用，因此成本高只是向运营者询问的理由，而不是定论。"});
+Object.assign(T.es,{nfTab:"Nodos problemáticos",nfTitle:"Nodos problemáticos",nfSub:"Nodos cuyo uptime o condiciones se alejan mucho de lo normal. Todo se recalcula cada 15 minutos: cuando un nodo se arregla, sale solo de la lista.",nfUptime:"uptime {p}% en 30 días",nfGoneSince:"no aparece en la red desde {d}",nfGoneLong:"no aparece en la red desde hace más de 30 días",nfCost:"coste ${usd} al mes, tope para este hardware ${cap}",nfHwHidden:"hardware no revelado",nfHw:"{c} núcleos, {r} GB",nfMargin:"margen {p}%",nfWhy:"cómo se calcula",nfErr:"No se pudo cargar la lista",nfLoading:"Cargando…",nfTotal:"Nodos marcados",nfOf:"de {n} con bond",nfFUptime:"Uptime bajo",nfFCost:"Coste alto",nfFMargin:"Margen alto",nfStuck:"Delegado con uptime bajo",nfAll:"Todos",nfEmpty:"Ahora no hay nodos así",nfNode:"Nodo",nfReason:"Motivo",nfDelegated:"Delegado, NYM",nfHwCol:"Hardware",nfRules:"Cómo se calcula",nfR1:"Uptime: media de la puntuación de routing de Nym en 30 días por debajo del 75%. Las horas en que el nodo no está en la lista de la red cuentan como cero. La marca desaparece cuando la media se recupera o tras tres días seguidos al 90% o más.",nfR2:"Coste: coste operativo declarado al precio medio de 30 días (${price}) superior a $50 al mes hasta 2 núcleos, $200 con 8+ núcleos y 16+ GB, $100 para el resto y para hardware no revelado.",nfR3:"Margen: 40% o más. El contrato permite del 20 al 50%.",nfR4:"Rojo: uptime bajo, o coste y margen a la vez. Amarillo: solo uno de los dos.",nfR5:"El hardware es lo que el propio nodo declara. Las facturas de tráfico no se ven desde fuera, así que un coste alto es motivo para preguntar al operador, no un veredicto."});
+Object.assign(T.tr,{nfTab:"Sorunlu node'lar",nfTitle:"Sorunlu node'lar",nfSub:"Uptime'ı veya koşulları normalin çok dışında olan node'lar. Her şey 15 dakikada bir yeniden hesaplanır: node düzelince listeden kendiliğinden çıkar.",nfUptime:"30 günde uptime %{p}",nfGoneSince:"{d} tarihinden beri ağda görünmüyor",nfGoneLong:"30 günden uzun süredir ağda görünmüyor",nfCost:"aylık maliyet ${usd}, bu donanım için tavan ${cap}",nfHwHidden:"donanım açıklanmamış",nfHw:"{c} çekirdek, {r} GB",nfMargin:"marj %{p}",nfWhy:"nasıl hesaplanır",nfErr:"Liste yüklenemedi",nfLoading:"Yükleniyor…",nfTotal:"İşaretli node'lar",nfOf:"{n} bağlı node içinden",nfFUptime:"Düşük uptime",nfFCost:"Yüksek maliyet",nfFMargin:"Yüksek marj",nfStuck:"Düşük uptime'a delege edilen",nfAll:"Tümü",nfEmpty:"Şu anda böyle node yok",nfNode:"Node",nfReason:"Neden",nfDelegated:"Delege edilen, NYM",nfHwCol:"Donanım",nfRules:"Nasıl hesaplanır",nfR1:"Uptime: Nym routing puanının 30 günlük ortalaması %75'in altında. Node'un ağ listesinde olmadığı saatler sıfır sayılır. Ortalama düzelince veya üst üste üç gün %90 ve üzeri olunca işaret kalkar.",nfR2:"Maliyet: 30 günlük ortalama fiyatla (${price}) beyan edilen işletme maliyeti şu aylık tavanı aşıyor: 2 çekirdeğe kadar $50, 8+ çekirdek ve 16+ GB için $200, diğerleri ve açıklanmamış donanım için $100.",nfR3:"Marj: %40 ve üzeri. Sözleşme %20 ile %50 arasına izin verir.",nfR4:"Kırmızı: düşük uptime ya da maliyet ve marj birlikte. Sarı: maliyet ve marjdan yalnızca biri.",nfR5:"Donanım bilgisini node kendisi bildirir. Trafik faturaları dışarıdan görünmez; bu yüzden yüksek maliyet bir hüküm değil, operatöre sormak için bir nedendir."});
+Object.assign(T.de,{nfTab:"Problem-Nodes",nfTitle:"Problem-Nodes",nfSub:"Nodes, deren Uptime oder Konditionen weit außerhalb des Üblichen liegen. Alles wird alle 15 Minuten neu berechnet: Ist ein Node wieder in Ordnung, verschwindet er von selbst aus der Liste.",nfUptime:"Uptime {p}% in 30 Tagen",nfGoneSince:"seit {d} nicht im Netzwerk sichtbar",nfGoneLong:"seit über 30 Tagen nicht im Netzwerk sichtbar",nfCost:"Kosten ${usd} im Monat, Obergrenze für diese Hardware ${cap}",nfHwHidden:"Hardware nicht offengelegt",nfHw:"{c} Kerne, {r} GB",nfMargin:"Marge {p}%",nfWhy:"so wird gerechnet",nfErr:"Liste konnte nicht geladen werden",nfLoading:"Lädt…",nfTotal:"Markierte Nodes",nfOf:"von {n} mit Bond",nfFUptime:"Schlechte Uptime",nfFCost:"Hohe Kosten",nfFMargin:"Hohe Marge",nfStuck:"Delegiert bei schlechter Uptime",nfAll:"Alle",nfEmpty:"Derzeit keine solchen Nodes",nfNode:"Node",nfReason:"Grund",nfDelegated:"Delegiert, NYM",nfHwCol:"Hardware",nfRules:"So wird gerechnet",nfR1:"Uptime: durchschnittlicher Nym-Routing-Score über 30 Tage unter 75%. Stunden, in denen der Node nicht in der Netzwerkliste steht, zählen als null. Die Markierung verschwindet, sobald sich der Schnitt erholt oder nach drei Tagen in Folge mit mindestens 90%.",nfR2:"Kosten: angegebene Betriebskosten zum 30-Tage-Durchschnittspreis (${price}) über $50 im Monat bis 2 Kerne, $200 ab 8 Kernen mit 16 GB, $100 für alle anderen und für nicht offengelegte Hardware.",nfR3:"Marge: 40% oder mehr. Der Contract erlaubt 20 bis 50%.",nfR4:"Rot: schlechte Uptime oder Kosten und Marge zusammen. Gelb: nur eines von beiden.",nfR5:"Die Hardware meldet der Node selbst. Traffic-Rechnungen sind von außen nicht sichtbar, daher sind hohe Kosten ein Anlass, den Operator zu fragen, und kein Urteil."});
+Object.assign(T.fr,{nfTab:"Nœuds à problèmes",nfTitle:"Nœuds à problèmes",nfSub:"Nœuds dont l'uptime ou les conditions s'écartent nettement de la norme. Tout est recalculé toutes les 15 minutes : dès qu'un nœud est réparé, il quitte la liste de lui-même.",nfUptime:"uptime {p}% sur 30 jours",nfGoneSince:"absent du réseau depuis le {d}",nfGoneLong:"absent du réseau depuis plus de 30 jours",nfCost:"coût ${usd} par mois, plafond pour ce matériel ${cap}",nfHwHidden:"matériel non communiqué",nfHw:"{c} cœurs, {r} Go",nfMargin:"marge {p}%",nfWhy:"mode de calcul",nfErr:"Impossible de charger la liste",nfLoading:"Chargement…",nfTotal:"Nœuds signalés",nfOf:"sur {n} avec bond",nfFUptime:"Uptime faible",nfFCost:"Coût élevé",nfFMargin:"Marge élevée",nfStuck:"Délégué malgré un uptime faible",nfAll:"Tous",nfEmpty:"Aucun nœud de ce type pour l'instant",nfNode:"Nœud",nfReason:"Raison",nfDelegated:"Délégué, NYM",nfHwCol:"Matériel",nfRules:"Mode de calcul",nfR1:"Uptime : score de routage Nym moyen sur 30 jours inférieur à 75%. Les heures où le nœud est absent de la liste du réseau comptent pour zéro. Le signalement disparaît quand la moyenne remonte, ou après trois jours de suite à 90% ou plus.",nfR2:"Coût : coût d'exploitation déclaré au prix moyen sur 30 jours (${price}) supérieur à $50 par mois jusqu'à 2 cœurs, $200 à partir de 8 cœurs et 16 Go, $100 pour les autres et pour le matériel non communiqué.",nfR3:"Marge : 40% ou plus. Le contrat autorise de 20 à 50%.",nfR4:"Rouge : uptime faible, ou coût et marge à la fois. Jaune : un seul des deux.",nfR5:"Le matériel est déclaré par le nœud lui-même. Les factures de trafic ne sont pas visibles de l'extérieur : un coût élevé est une raison d'interroger l'opérateur, pas un verdict."});
+Object.assign(T.it,{nfTab:"Nodi problematici",nfTitle:"Nodi problematici",nfSub:"Nodi con uptime o condizioni molto fuori dalla norma. Tutto viene ricalcolato ogni 15 minuti: quando un nodo torna a posto, esce da solo dalla lista.",nfUptime:"uptime {p}% in 30 giorni",nfGoneSince:"assente dalla rete dal {d}",nfGoneLong:"assente dalla rete da oltre 30 giorni",nfCost:"costo ${usd} al mese, tetto per questo hardware ${cap}",nfHwHidden:"hardware non dichiarato",nfHw:"{c} core, {r} GB",nfMargin:"margine {p}%",nfWhy:"come si calcola",nfErr:"Impossibile caricare la lista",nfLoading:"Caricamento…",nfTotal:"Nodi segnalati",nfOf:"su {n} con bond",nfFUptime:"Uptime basso",nfFCost:"Costo alto",nfFMargin:"Margine alto",nfStuck:"Delegato con uptime basso",nfAll:"Tutti",nfEmpty:"Al momento nessun nodo di questo tipo",nfNode:"Nodo",nfReason:"Motivo",nfDelegated:"Delegato, NYM",nfHwCol:"Hardware",nfRules:"Come si calcola",nfR1:"Uptime: punteggio di routing Nym medio su 30 giorni sotto il 75%. Le ore in cui il nodo manca dalla lista della rete valgono zero. Il segno sparisce quando la media si riprende o dopo tre giorni di fila al 90% o più.",nfR2:"Costo: costo operativo dichiarato al prezzo medio di 30 giorni (${price}) oltre $50 al mese fino a 2 core, $200 da 8 core e 16 GB, $100 per tutti gli altri e per hardware non dichiarato.",nfR3:"Margine: 40% o più. Il contratto consente dal 20 al 50%.",nfR4:"Rosso: uptime basso, oppure costo e margine insieme. Giallo: solo uno dei due.",nfR5:"L'hardware è quello dichiarato dal nodo stesso. I costi del traffico non si vedono dall'esterno, quindi un costo alto è un motivo per chiedere all'operatore, non una sentenza."});
 (function(){var g={en:'Guide',ru:'Гайд',uk:'Гайд',zh:'指南',es:'Guía',tr:'Rehber',de:'Anleitung',fr:'Guide',it:'Guida'};for(var l in g){if(T[l])T[l].guideTab=g[l];}})();
 var LANGS=[['en','English'],['ru','\u0420\u0443\u0441\u0441\u043a\u0438\u0439'],['uk','\u0423\u043a\u0440\u0430\u0457\u043d\u0441\u044c\u043a\u0430'],['zh','\u4e2d\u6587'],['es','Espa\u00f1ol'],['tr','T\u00fcrk\u00e7e'],['de','Deutsch'],['fr','Fran\u00e7ais'],['it','Italiano']];
 var MC={"mixnode":"#A78BFA","entry-gateway":"#38BDF8","exit-gateway":"#F472B6"};
@@ -1541,7 +1550,7 @@ function renderHeader(){
     +'<option value="entry-gateway"'+(filterMode==='entry-gateway'?' selected':'')+'>'+(t.entry||'Entry GW')+'</option>'
     +'<option value="exit-gateway"'+(filterMode==='exit-gateway'?' selected':'')+'>'+(t.exit||'Exit GW')+'</option></select>';
   var _leftGrp='<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">'+(page==='nodes'?_typeSel:'')+ftab('⚡ '+(t.stakeTab||'Stake'),false,"nymOpenRecommend()",A().success)+'</div>';
-  var _rightGrp='<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">'+ftab((t.network||'Network'),page==='network',"setPage('network')",A().success)+ftab((t.insights||'Insights'),page==='insights',"setPage('insights')",A().warn)+ftab((t.famTab||'Families'),page==='families',"setPage('families')",A().roleMix)+ftab((t.planTab||'Plan'),page==='plan',"setPage('plan')",A().info)+ftab('📘 '+(t.guideTab||'Guide'),false,"location.href='/guide'",A().success)+(page==='nodes'?ftab('⊞ '+(explorerView?(t.listView||'List'):(t.tblView||'Table')),explorerView,"toggleExplorer()",A().roleMix):'')+(page==='nodes'?ftab('⧉ '+(t.embedBtn||'Embed'),false,"nymOpenEmbed()",A().info):'')+'</div>';
+  var _rightGrp='<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">'+ftab((t.network||'Network'),page==='network',"setPage('network')",A().success)+ftab((t.insights||'Insights'),page==='insights',"setPage('insights')",A().warn)+ftab((t.famTab||'Families'),page==='families',"setPage('families')",A().roleMix)+ftab((t.planTab||'Plan'),page==='plan',"setPage('plan')",A().info)+ftab('⚑ '+esc(t.nfTab),page==='problems',"setPage('problems')",A().warn)+ftab('📘 '+(t.guideTab||'Guide'),false,"location.href='/guide'",A().success)+(page==='nodes'?ftab('⊞ '+(explorerView?(t.listView||'List'):(t.tblView||'Table')),explorerView,"toggleExplorer()",A().roleMix):'')+(page==='nodes'?ftab('⧉ '+(t.embedBtn||'Embed'),false,"nymOpenEmbed()",A().info):'')+'</div>';
   h+='<div style="display:flex;gap:10px;margin-bottom:10px;flex-wrap:wrap;align-items:center;justify-content:space-between">'+_leftGrp+_rightGrp+'</div>';
   h+='<div style="background:'+c.bg2+';border:1px solid '+c.brd+';border-radius:10px;padding:4px"><input id="si" type="text" aria-label="'+(t.ariaSearch||'Search nodes by IP, moniker, identity or wallet')+'" placeholder="'+(t.phWallet||'IP, hostname, moniker, node id, or n1… wallet')+'" style="width:100%;background:none;border:none;outline:none;padding:10px 12px;color:'+c.tx+';font-family:JetBrains Mono,monospace;font-size:13px"></div>';
   h+='<div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px"><div id="countline" style="font-size:10px;color:'+c.tx4+';font-family:JetBrains Mono,monospace"></div>'+(latestVer?'<div style="font-size:10px;font-family:JetBrains Mono,monospace;color:'+(dark?'#00E599':'#007A50')+';background:'+(dark?'#00E599':'#007A50')+'12;border:1px solid '+(dark?'#00E599':'#007A50')+'30;border-radius:5px;padding:2px 8px">'+(t.latestBadge||'latest')+': v'+esc(latestVer)+'</div>':'')+'</div></div>';
@@ -1585,7 +1594,7 @@ function renderNymesisChrome(t,c){
   h+='<div style="display:flex;gap:6px;flex-wrap:wrap">'+fbtn('ALL',null)+fbtn('MIX','mixnode')+fbtn('ENTRY','entry-gateway')+fbtn('EXIT','exit-gateway')+'</div>';
   var chip=function(lbl,k,icon,col,txtOn){var on=_nymF[k];return '<button onclick="nymToggleF(\''+k+'\')" style="background:'+(on?col:'#fff')+';border:1px solid '+(on?col:'#d9c9a0')+';border-radius:7px;padding:6px 10px;color:'+(on?(txtOn||'#fff'):'#6b5a3a')+';font-size:11px;font-weight:'+(on?'700':'500')+';cursor:pointer;font-family:Fira Code,monospace;display:inline-flex;align-items:center;gap:4px"><span class="material-icons" style="font-size:14px">'+icon+'</span>'+lbl+'</button>';};
   h+='<span style="width:1px;height:22px;background:#d9c9a0;margin:0 2px"></span>';
-  h+='<div style="display:flex;gap:6px;flex-wrap:wrap">'+chip('ACTIVE','active','bolt','#4C7A10')+chip('DP','dp','star','#e0a11a','#5a4410')+chip('OUTDATED','outdated','warning','#f1644b')+'</div>';
+  h+='<div style="display:flex;gap:6px;flex-wrap:wrap">'+chip('ACTIVE','active','bolt','#4C7A10')+chip('DP','dp','star','#e0a11a','#5a4410')+chip('OUTDATED','outdated','warning','#f1644b')+'<button onclick="setPage(\'problems\')" style="background:#fff;border:1px solid #d9c9a0;border-radius:7px;padding:6px 10px;color:#6b5a3a;font-size:11px;font-weight:500;cursor:pointer;font-family:Fira Code,monospace;display:inline-flex;align-items:center;gap:4px"><span class="material-icons" style="font-size:14px;color:#b4741b">flag</span>'+esc(t.nfTab)+(nfData?' '+nfData.rows.length:'')+'</button></div>';
   h+='<span style="width:1px;height:22px;background:#d9c9a0;margin:0 2px"></span>';
   h+='<button onclick="nymOpenEmbed()" title="'+(t.embedTip||'Embed these nodes on your own website')+'" style="background:#fff;border:1px solid #d9c9a0;border-radius:7px;padding:6px 11px;color:#6b5a3a;font-size:11px;font-weight:600;cursor:pointer;font-family:Fira Code,monospace;display:inline-flex;align-items:center;gap:5px"><span class="material-icons" style="font-size:15px">code</span>'+(t.embedBtn||'Embed')+'</button>';
   }
@@ -1601,7 +1610,7 @@ function nymRowCells(r,c,_A,scan){
   var pct=function(v){return v==null?'<span style="color:'+c.tx4+'">·</span>':'<span style="color:'+sc(v*100)+'">'+Math.round(v*100)+'%</span>';};
   var h='';
     h+='<td style="color:'+c.tx3+'">'+r.node_id+'</td>';
-    h+='<td style="font-weight:600;max-width:210px;overflow:hidden;text-overflow:ellipsis">'+esc(r.moniker||'—')+'</td>';
+    h+='<td style="font-weight:600;max-width:210px;overflow:hidden;text-overflow:ellipsis">'+nfMark(r.node_id)+esc(r.moniker||'—')+'</td>';
     h+='<td onclick="event.stopPropagation();'+scan+'"><span class="material-icons" style="font-size:17px;color:'+_A.info+';cursor:pointer" title="full live check">travel_explore</span></td>';
     h+='<td style="color:'+c.tx3+';font-size:10px">'+esc((r.identity_key||'').slice(0,8))+'…</td>';
     h+='<td>'+(r.country?flag(r.country)+' '+esc(r.country):'—')+'</td>';
@@ -1711,7 +1720,7 @@ function nymDetailHtml(r,t,c){
   h+=nymStat('Delegators',r.delegations!=null?r.delegations:null,'',null);
   h+=nymStat('Pledge',r.pledge!=null?nfmt(r.pledge):null,'NYM',null);
   h+='</div>';
-  h+=identityRow(r.identity_key,c);
+  h+=nfBanner(r.node_id)+identityRow(r.identity_key,c);
   h+='<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px">';
   h+='<button onclick="event.stopPropagation();nymOpenStake('+nid+',\''+esc(r.ip)+'\','+(r.saturation!=null?r.saturation:'null')+','+(r.total_stake!=null?r.total_stake:'null')+')" style="background:#00E599;border:none;border-radius:var(--r-2);padding:11px 20px;color:#04120C;font-size:14px;font-weight:700;cursor:pointer;font-family:Outfit,sans-serif;display:inline-flex;align-items:center;gap:6px;box-shadow:0 3px 12px rgba(0,229,153,.4);text-transform:uppercase;letter-spacing:.03em"><span class="material-icons" style="font-size:18px">bolt</span> '+((T[lang]||T.en).stakeBtnShort||'Stake / Delegate')+'</button>';
   h+='<span onclick="event.stopPropagation();doCheck(\''+esc(r.ip)+'\')" style="display:inline-flex;align-items:center;gap:6px;background:#fff;border:1.5px solid #4ab6e0;border-radius:9px;padding:8px 14px;color:#1785ad;font-size:12px;font-weight:700;font-family:Fira Code,monospace;cursor:pointer;box-shadow:0 1px 2px rgba(0,173,239,.14)"><span class="material-icons" style="font-size:15px">fact_check</span> '+(t.fullCheck||'Full node check')+'</span>';
@@ -1809,7 +1818,7 @@ function renderNymesisDetail(r,t,c){
   h+='<div style="font-family:Fira Code,monospace;font-size:11px;color:#6d5c3b;margin-top:3px">#'+esc(String(r.node_id||'?'))+' · '+esc(r.node_ip||'')+(r.hostname?' · '+esc(r.hostname):'')+'</div></div>';
   if(r.owner)h+='<a onclick="openWallet(\''+esc(r.owner)+'\')" title="Operator wallet" class="material-icons" style="color:#00adef;cursor:pointer;font-size:22px;padding:5px">account_balance_wallet</a>';
   h+='</div>';
-  h+=identityRow(r.identity_key||(r.description&&r.description.identity_key),C());
+  h+=nfBanner(r.node_id)+identityRow(r.identity_key||(r.description&&r.description.identity_key),C());
   if(r.node_ip){h+='<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px"><a href="https://t.me/nyminodebot?start=add_'+esc(r.node_ip).split('.').join('-')+'" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;background:#182a35;border:1.5px solid #29799e;border-radius:var(--r-2);padding:9px 15px;color:#38BDF8;font-size:12px;font-weight:700;font-family:Fira Code,monospace;text-decoration:none;box-shadow:0 1px 2px #38bdf822"><span class="material-icons" style="font-size:16px">notifications_active</span> '+(t.watchNodeNymi||'Watch this node with Nymi').replace('Nymi',nymiWord())+'</a></div>';}
   h+='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px;margin-bottom:14px">';
   h+=nymStat('24h Perf',pctv(st.performance_score),'',null);
@@ -1870,6 +1879,7 @@ function _renderContentInner(){
   if(walletSelected){var elw=document.getElementById('content');if(elw)elw.innerHTML=renderWalletDetailHtml(t,c);return;}
   if(operatorSelected){var el=document.getElementById('content');if(el)el.innerHTML=renderOperatorDetailHtml(t,c);return;}
   if(page==='families'){renderFamiliesPage(t,c);return;}
+  if(page==='problems'){renderProblemsPage(t,c);return;}
   if(page==='network'){renderNetworkPage(t,c);return;}
   if(page==='insights'){renderInsightsPage(t,c);return;}
   if(page==='plan'){renderPlanPage(t,c);return;}
@@ -2004,6 +2014,7 @@ function _renderContentInner(){
       for(var i=0;i<max;i++){var n=filtered[i];var vst=n.version_status||(latestVer?(n.version===latestVer?'current':'behind'):'unknown');var vok=vst==='current'||vst==='prerelease'||vst==='ahead';var vc=vok?'#00E599':(n.version?'#FF4D6A':c.tx3);var nm=esc(n.moniker||n.ip);var nip=esc(n.ip);var nhost=n.hostname?esc(n.hostname):'';var nloc=n.location?n.location.toUpperCase():'';var nflag=flag(nloc);
         var _isSel=!!batchSelected[n.node_id];
         h+='<div class="nr" data-ip="'+nip+'" data-nid="'+n.node_id+'" style="background:'+c.bg2+';border:1px solid '+(_isSel?'#38BDF8':c.brd)+';border-radius:10px;padding:10px 14px;display:flex;align-items:center;gap:12px;cursor:pointer"><div onclick="toggleSel('+JSON.stringify(n.node_id)+',event)" style="width:18px;height:18px;border-radius:5px;border:1.5px solid '+(_isSel?'#38BDF8':c.tx4)+';background:'+(_isSel?'#38BDF8':'transparent')+';flex-shrink:0;display:flex;align-items:center;justify-content:center;cursor:pointer" title="select">'+(_isSel?'<svg width="11" height="11" viewBox="0 0 24 24" fill="none"><path d="M5 12l5 5L20 7" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>':'')+'</div><div style="width:6px;height:6px;border-radius:50%;background:'+(MC[n.mode]||'#6B7280')+';flex-shrink:0"></div><div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:6px"><span style="font-size:13px;font-weight:600;color:'+c.tx+';overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+nm+'</span>'+(nflag?'<span style="font-size:14px">'+nflag+'</span>':'')+'</div><div style="font-family:JetBrains Mono,monospace;font-size:10px;color:'+c.tx3+';margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+nip+(nhost?' &middot; '+nhost:'')+'</div></div>';
+        h+=nfMark(n.node_id);
         if(n.version)h+=badge('v'+esc(n.version),vc);
         if(n.wg)h+=badge('WG','#A78BFA');
         if(n.stress!=null)h+=badge('S '+Math.round(n.stress*100)+'%',sc(n.stress*100));
@@ -2574,7 +2585,7 @@ function renderDetailCard(r,t,c,key,compact){
   }
   h+='<div style="background:'+c.bg2+';border:1px solid '+c.brd+';border-radius:12px;padding:18px 20px;display:flex;align-items:center;gap:16px;margin-bottom:12px"><div style="position:relative;width:64px;height:64px;flex-shrink:0"><svg width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="none" stroke="'+c.bg3+'" stroke-width="5"/><circle cx="32" cy="32" r="28" fill="none" stroke="'+scc+'" stroke-width="5" stroke-dasharray="'+Math.round(175.9*s/100)+' 175.9" stroke-linecap="round" transform="rotate(-90 32 32)"/></svg><div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;color:'+scc+'">'+s+'</div></div>';
   h+='<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:15px;color:'+c.tx+';overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+(fl?fl+' ':'')+esc(r.description?r.description.moniker:r.node_ip)+'</div><div style="font-size:11px;color:'+c.tx3+';font-family:JetBrains Mono,monospace;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(r.node_ip)+(r.hostname?' &middot; '+esc(r.hostname):'')+'</div><div style="display:flex;gap:5px;margin-top:6px;flex-wrap:wrap">'+(r.mode?badge(r.mode,MC[r.mode]||c.tx3):'')+(r.wireguard_enabled?badge('WG','#A78BFA'):'')+(loc?badge(loc,c.tx3):'')+famChipFor(r)+'</div></div></div>';
-  h+=identityRow(r.identity_key,c);
+  h+=nfBanner(r.node_id)+identityRow(r.identity_key,c);
   if(r.node_id){h+='<div style="margin-bottom:12px"><button onclick="nymOpenStake('+r.node_id+',\''+esc(r.node_ip)+'\','+((r.economics&&r.economics.saturation!=null)?r.economics.saturation:'null')+','+((r.economics&&r.economics.total_stake!=null)?r.economics.total_stake:'null')+')" style="background:#00E599;border:none;border-radius:var(--r-2);padding:11px 20px;color:#04120C;font-size:14px;font-weight:700;cursor:pointer;font-family:Outfit,sans-serif;display:inline-flex;align-items:center;gap:6px;box-shadow:0 3px 12px rgba(0,229,153,.35)">⚡ '+(t.stakeBtn||'Delegate / Stake to this node')+'</button></div>';}
   if(r.node_ip){var _nacc=(theme==='nymesis'?'#a8760f':'#38BDF8');h+='<div style="margin-bottom:12px"><a href="https://t.me/nyminodebot?start=add_'+esc(r.node_ip).split('.').join('-')+'" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;background:#182a35;border:1.5px solid #29799e;border-radius:var(--r-2);padding:9px 15px;color:#38BDF8;font-size:12px;font-weight:700;font-family:Outfit,sans-serif;text-decoration:none;box-shadow:0 1px 2px #38bdf822"><span class="material-icons" style="font-size:16px">notifications_active</span> '+(t.watchNodeNymi||'Watch this node with Nymi').replace('Nymi',nymiWord())+'</a></div>';}
   if(r.operator_key&&r.operator_count>1){h+='<div onclick="loadOperatorDetail(\''+esc(r.operator_key)+'\')" style="background:'+c.bg2+';border:1px solid #38BDF840;border-radius:10px;padding:8px 14px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer" onmouseover="this.style.borderColor=\'#38BDF8\'" onmouseout="this.style.borderColor=\'#38BDF840\'"><div style="display:flex;align-items:center;gap:8px;min-width:0"><span style="font-size:14px">👥</span><span style="font-size:12px;color:'+c.tx2+';font-weight:600">'+(t.opRelatedNodes||'Related nodes by this operator')+'</span></div><span style="font-size:11px;color:'+c.tx3+';white-space:nowrap">'+r.operator_count+' '+(t.nodes||'nodes')+' · '+esc(r.operator_key)+'</span></div>';}
@@ -2818,7 +2829,7 @@ function doCheck(ip){var _my=++_chkSeq;_navReturn=walletSelected?{t:'wallet',a:w
   fetch('/api/history/'+encodeURIComponent(d.node_ip||ip)+'?days=30').then(function(r){return r.json();}).then(function(hd){if(selected&&(selected.node_ip||'')===(d.node_ip||ip)){selected.history=hd.snapshots||[];renderContent();}}).catch(function(){});
   hydrateNode(selected,function(){return selected;},function(){nymSafe('rc',renderContent);});}).catch(function(e){if(_my!==_chkSeq)return;if(!_chkStill(ip)){checking=false;return;}selected={error:String(e),node_ip:ip,score:{total:0}};checking=false;renderHeader();renderContent();});}
 
-function goBack(){if(_navReturn&&_navReturn.t==='wallet'){var a=_navReturn.a;_navReturn=null;selected=null;openWallet(a);return;}if(_navReturn&&_navReturn.t==='family'){var fi=_navReturn.id;_navReturn=null;selected=null;openFamily(fi);return;}selected=null;history.replaceState(null,'','/');renderContent();}
+function goBack(){if(_navReturn&&_navReturn.t==='wallet'){var a=_navReturn.a;_navReturn=null;selected=null;openWallet(a);return;}if(_navReturn&&_navReturn.t==='family'){var fi=_navReturn.id;_navReturn=null;selected=null;openFamily(fi);return;}if(_navReturn&&_navReturn.t==='problems'){setPage('problems');return;}selected=null;history.replaceState(null,'','/');renderContent();}
 function goHome(){famLeave();filterMode=null;selected=null;walletSelected=null;walletDetail=null;_navReturn=null;batchResults=null;batchChecking=false;batchSelected={};operatorSelected=null;operatorDetail=null;providerSelected=null;providerDetail=null;deploySelected=null;deployDetail=null;showLimit=50;page='nodes';history.replaceState(null,'','/');renderContent();}
 function setLang(l){lang=l;localStorage.setItem('nymLang',l);try{document.documentElement.lang=l;}catch(e){}renderHeader();renderContent();}
 
@@ -2863,7 +2874,9 @@ function setFM(m){filterMode=filterMode===m?null:m;selected=null;walletSelected=
 function setPage(p){
   walletSelected=null;walletDetail=null;_navReturn=null;selected=null;operatorSelected=null;operatorDetail=null;providerSelected=null;providerDetail=null;deploySelected=null;deployDetail=null;batchResults=null;batchChecking=false;batchSelected={};
   famLeave();
+  if(page==='problems')setPageMeta('Nym Checker','Live status, verification, and deployment recommendations for Nym mixnet operators.');
   page=p;
+  if(p==='problems'){if(Date.now()-nfAt>300000)nfLoad();setPageMeta((T[lang]||T.en).nfTitle+' | Nym Checker','Nym nodes with poor uptime, high operating cost for their hardware or high margin.');}
   if(p==='families'){if((famList==null||Date.now()-famListAt>300000)&&!famLoading)famLoad();setPageMeta(((T[lang]||T.en).famTitle||'Node families')+' | Nym Checker','Nym node families: on-chain operator groups, their members, stake and performance.');}
   if(p==='network'&&!netStats&&!netLoading)loadNetStats();
   if(p==='insights'&&!deployData&&!deployLoading)loadDeployData();
@@ -2873,7 +2886,7 @@ function setPage(p){
     if(!refData&&!refLoading)loadRefData();
   }
   // Persist page in URL
-  var url=p==='nodes'?'/':(p==='plan'?'/plan':(p==='families'?'/families':'/?page='+p));
+  var url=p==='nodes'?'/':(p==='plan'?'/plan':(p==='families'?'/families':(p==='problems'?'/problem-nodes':'/?page='+p)));
   history.replaceState(null,'',url);
   renderHeader();renderContent();
 }
@@ -3170,6 +3183,80 @@ function famDetailHtml(t,c){
   if(d.past_members_error&&!past.length)h+='<div style="display:flex;align-items:center;gap:6px;margin-top:14px;font-size:12px;color:'+c.tx3+'"><span class="material-icons" style="font-size:16px;color:'+a.warn+'">history</span>'+esc(t.famPastErr||'Past members could not be loaded right now.')+'</div>';
   return h;
 }
+// ── Problem nodes: marks in the lists, a banner on the node page, and the /problem-nodes table ──
+var nfData=null,nfMap={},nfAt=0,nfLoading=false,nfErr=false,nfFilter='all',NF_ICON={red:'report',yellow:'flag'};
+function nfLoad(){
+  if(nfLoading)return;nfLoading=true;
+  fetch('/api/node-flags').then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(d){
+    if(!d.updated)throw new Error('not ready');
+    nfData=d;nfMap={};d.rows.forEach(function(r){nfMap[r.node_id]=r;});nfAt=Date.now();nfErr=false;nfLoading=false;var ae=document.activeElement;if(!ae||ae.id!=="si")renderHeader();renderContent();
+  }).catch(function(){nfErr=true;nfLoading=false;if(page==='problems')renderContent();});
+}
+function nfReload(){nfErr=false;nfLoad();renderContent();}
+function nfFill(s,o){return String(s).replace(/\{(\w+)\}/g,function(m,k){return o[k];});}
+function nfCol(r){return r.level==='red'?A().danger:A().warn;}
+function nfReasons(r,t){
+  var x=r.reasons,out=[];
+  if(x.uptime){var s=nfFill(t.nfUptime,{p:Math.round(x.uptime.v*100)});
+    if(!r.listed)s+=', '+(x.uptime.last_seen?nfFill(t.nfGoneSince,{d:new Date(x.uptime.last_seen*1000).toISOString().slice(0,10)}):t.nfGoneLong);
+    out.push(s);}
+  if(x.cost)out.push(nfFill(t.nfCost,{usd:x.cost.usd,cap:x.cost.cap})+' ('+(r.cores?nfHw(r,t):t.nfHwHidden)+')');
+  if(x.margin)out.push(nfFill(t.nfMargin,{p:Math.round(x.margin.v*100)}));
+  return out;
+}
+function nfHw(r,t){return nfFill(t.nfHw,{c:r.cores,r:r.ram_gb});}
+function nfMark(nid){
+  var r=nfMap[nid];if(!r||EMBED)return '';
+  var txt=esc(nfReasons(r,T[lang]||T.en).join('; '));
+  return '<span class="material-icons" role="img" aria-label="'+txt+'" title="'+txt+'" style="font-size:15px;vertical-align:-3px;margin-right:4px;color:'+nfCol(r)+'">'+NF_ICON[r.level]+'</span>';
+}
+function nfBanner(nid){
+  var r=nfMap[nid];if(!r||EMBED)return '';
+  var t=T[lang]||T.en,c=C(),col=nfCol(r);
+  return '<div style="display:flex;align-items:flex-start;gap:8px;border:1px solid '+col+';border-radius:10px;padding:9px 12px;margin-bottom:12px;background:'+c.bg2+';color:'+c.tx+';font-size:12px;line-height:1.5"><span class="material-icons" style="font-size:18px;color:'+col+'">'+NF_ICON[r.level]+'</span><div style="flex:1;min-width:0">'+nfReasons(r,t).map(esc).join('<br>')+'</div><a href="/problem-nodes" onclick="event.stopPropagation()" style="color:'+c.tx3+';white-space:nowrap">'+esc(t.nfWhy)+'</a></div>';
+}
+function nfSetFilter(k){nfFilter=k;renderContent();}
+function nfOpenNode(nid){var r=nfMap[nid];if(!r||!r.ip)return;doCheck(r.ip);_navReturn={t:'problems'};}
+function renderProblemsPage(t,c){
+  var el=document.getElementById('content');if(!el)return;
+  var a=A(),h='<div style="margin-bottom:14px"><div style="display:flex;align-items:center;gap:8px"><span class="material-icons" style="font-size:24px;color:'+a.warn+'">flag</span><span style="font-size:var(--fs-display);font-weight:700;color:'+c.tx+'">'+esc(t.nfTitle)+'</span></div><div style="font-size:12px;color:'+c.tx3+';margin-top:4px;line-height:1.5">'+esc(t.nfSub)+'</div></div>';
+  if(!nfData){
+    if(nfErr)h+=famState('cloud_off',esc(t.nfErr),'',famBtn(esc(t.retry||'Retry'),'nfReload()'),'alert');
+    else{nfLoad();h+=famState('sync',esc(t.nfLoading),'');}
+    el.innerHTML=famWrap(h);return;
+  }
+  var all=nfData.rows,cnt=function(k){return all.filter(function(r){return r.reasons[k];}).length;};
+  var stuck=all.reduce(function(s,r){return s+(r.reasons.uptime?(r.delegated||0):0);},0);
+  var unit=' <span style="font-size:var(--fs-label);color:'+c.tx3+';font-weight:400">NYM</span>';
+  h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--sp-2);margin-bottom:14px">';
+  h+=famStat(t.nfTotal,String(all.length),esc(nfFill(t.nfOf,{n:nfData.bonded})),null);
+  h+=famStat(t.nfFUptime,String(cnt('uptime')),'',a.danger);
+  h+=famStat(t.nfStuck,nfmt(Math.round(stuck))+unit,'',a.danger);
+  h+=famStat(t.nfFCost,String(cnt('cost')),'',a.warn);
+  h+=famStat(t.nfFMargin,String(cnt('margin')),'',a.warn);
+  h+='</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">';
+  [['all',t.nfAll],['uptime',t.nfFUptime],['cost',t.nfFCost],['margin',t.nfFMargin]].forEach(function(f){h+=ftab(esc(f[1]),nfFilter===f[0],"nfSetFilter('"+f[0]+"')",a.warn);});
+  h+='</div>';
+  var rows=nfFilter==='all'?all:all.filter(function(r){return r.reasons[nfFilter];});
+  if(!rows.length)h+=famState('check_circle',esc(t.nfEmpty),'');
+  else{
+    var th=function(l,r){return '<th'+(r?' class="r"':'')+'>'+esc(l)+'</th>';};
+    var b='<table class="famtbl"><thead><tr>'+th('ID')+th(t.nfNode)+th(t.nfReason)+th(t.nfDelegated,1)+th(t.econDelegators||'Delegators',1)+th(t.econOpcost||'Operating cost',1)+th(t.econMargin||'Profit margin',1)+th(t.nfHwCol,1)+'</tr></thead><tbody>';
+    rows.forEach(function(r){
+      b+='<tr'+(r.ip?' class="famrow" onclick="nfOpenNode('+r.node_id+')"':'')+'><td style="color:'+c.tx3+'">'+r.node_id+'</td>';
+      b+='<td class="famname"><span class="material-icons" style="font-size:15px;vertical-align:-3px;margin-right:4px;color:'+nfCol(r)+'">'+NF_ICON[r.level]+'</span>'+(r.country?flag(r.country)+' ':'')+'<span style="font-weight:600">'+esc(r.moniker||('Node '+r.node_id))+'</span></td>';
+      b+='<td style="white-space:normal;min-width:260px;line-height:1.5">'+nfReasons(r,t).map(esc).join('<br>')+'</td>';
+      b+='<td class="r">'+(famNum(r.delegated)||famNull())+'</td><td class="r">'+(r.delegations!=null?r.delegations:famNull())+'</td>';
+      b+='<td class="r">'+(famNum(r.opcost)||famNull())+'</td><td class="r">'+(famPct(r.margin)||famNull())+'</td><td class="r">'+(r.cores?esc(nfHw(r,t)):famNull())+'</td></tr>';
+    });
+    h+=famTblWrap(b+'</tbody></table>');
+  }
+  h+='<div style="font-family:JetBrains Mono,monospace;font-size:11px;color:'+c.tx3+';padding:6px 4px 0">'+rows.length+' / '+all.length+' · '+esc(t.famUpdated||'updated')+' '+new Date(nfData.updated*1000).toISOString().slice(0,16).replace('T',' ')+' UTC</div>';
+  h+='<div style="'+famBox()+'padding:14px 16px;margin:14px 0 30px;font-size:12px;line-height:1.6;color:'+c.tx2+'"><div style="font-weight:700;color:'+c.tx+';margin-bottom:6px">'+esc(t.nfRules)+'</div><ul style="margin:0;padding-left:18px">';
+  [t.nfR1,t.nfR2,t.nfR3,t.nfR4,t.nfR5].forEach(function(s){h+='<li>'+esc(nfFill(s,{price:nfData.price?nfData.price.toFixed(4):'?'}))+'</li>';});
+  el.innerHTML=famWrap(h+'</ul></div>');
+}
+
 function renderFamiliesPage(t,c){
   var el=document.getElementById('content');if(!el)return;
   var ae=document.activeElement,refocus=(ae&&ae.id==='famsi')?[ae.selectionStart,ae.selectionEnd]:null;
@@ -4106,7 +4193,7 @@ if(pp.get('embed')){
   try{document.body.setAttribute('data-theme',theme);document.body.classList.toggle('nymesis',theme==='nymesis');document.body.classList.add('embed');document.body.style.background=C().bg;document.body.style.color=C().tx;document.body.style.margin='0';var _tb=document.getElementById('topbar');if(_tb)_tb.style.display='none';var _hd=document.getElementById('header');if(_hd)_hd.style.display='none';}catch(e){}
   loadNodes();loadRef();renderContent();
 }else{
-  renderHeader();loadNodes();loadRef();try{fetch('/api/hit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:location.pathname+location.search,lang:lang})}).catch(function(){});}catch(e){}
+  renderHeader();loadNodes();loadRef();nfLoad();try{fetch('/api/hit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:location.pathname+location.search,lang:lang})}).catch(function(){});}catch(e){}
 }
 var pgParam=pp.get('page');
 var ccParam=pp.get('country');
@@ -4135,6 +4222,7 @@ else if(pathWallet){
 }
 else if(pathFamily){openFamily(pathFamily[1],true);}
 else if(pathFamilies){setPage('families');}
+else if(/^\/problem-nodes\/?$/.test(pathname)){setPage('problems');}
 else if(pathCountry){
   page='insights';
   loadDeployData();

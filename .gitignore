@@ -40,3 +40,5 @@ Thumbs.db
 *.db-shm
 *.db-journal
 nym_reward_typical.json
+node_flags_state.json
+node_flags_state.json.tmp

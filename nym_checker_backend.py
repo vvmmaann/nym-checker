@@ -7,6 +7,7 @@ import httpx
 from fastapi import FastAPI,Query,Request,HTTPException,Depends,Header,Body
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse,FileResponse
+import node_flags
 
 # ── Security ─────────────────────────────────────────────────
 ADMIN_TOKEN = os.environ.get("NYM_CHECKER_TOKEN", "")
@@ -424,6 +425,11 @@ async def families_page():
 @app.get("/families/{family_id}",include_in_schema=False)
 async def family_page(family_id:str):
     """Single node family page (deep-link / new tab). Same index.html, JS bootstrap resolves it."""
+    return FileResponse(STATIC_DIR/"index.html")
+
+@app.get("/problem-nodes",include_in_schema=False)
+async def problem_nodes_page():
+    """Problem nodes page. Same index.html, JS bootstrap resolves the route."""
     return FileResponse(STATIC_DIR/"index.html")
 
 @app.get("/plan",include_in_schema=False)
@@ -2849,6 +2855,10 @@ async def _fetch_owners(client):
             # bond + delegations with rewards: the basis of nym-api's family total_stake
             try: e["stake"] = round((float(rd.get("operator")) + float(rd.get("delegates"))) / UNYM, 6)
             except Exception: e["stake"] = None
+            try: e["delegated"] = round(float(rd.get("delegates")) / UNYM, 2)
+            except Exception: e["delegated"] = None
+            e["bond_height"] = bi.get("bonding_height")
+            e["unbonding"] = bool(bi.get("is_unbonding"))
             econ[nid] = e
     except Exception as e:
         print("[!] Fetch owners: " + str(e))
@@ -3117,6 +3127,7 @@ async def lifespan(app):
     _bg_tasks.append(asyncio.create_task(_bg_refresh_dp()))
     _bg_tasks.append(asyncio.create_task(_bg_tx_reindex()))
     _bg_tasks.append(asyncio.create_task(_bg_refresh_families()))
+    _bg_tasks.append(asyncio.create_task(_bg_node_flags()))
     yield
     for t in _bg_tasks:
         t.cancel()
@@ -3887,6 +3898,86 @@ async def stress_history(node_id: int, hours: int = Query(24, ge=1, le=720)):
     """Hourly stress/performance history for a node (last N hours) — powers the 24h / 7d / 30d bars."""
     pts = _read_stress_history(node_id, hours)
     return {"node_id": node_id, "hours": hours, "points": pts, "count": len(pts)}
+
+
+# ── Problem nodes: cost for the hardware, margin, 30-day uptime (rules live in node_flags.py) ─────
+NODE_FLAGS_STATE = Path("node_flags_state.json")   # last known hardware + average price, survives restarts
+NODE_FLAGS_SEC = 900
+NODE_HW_SEC = 12 * 3600
+_node_flags = {"updated": None, "price": None, "rows": []}
+
+
+async def _fetch_node_hw(nodes):
+    """Self-reported hardware of every listed node: {"cores","ram_mb"}, "hidden" (endpoint closed) or None."""
+    sem = asyncio.Semaphore(30)
+    out = {}
+    async with httpx.AsyncClient(timeout=6, headers={"User-Agent": "nym-checker/1.0"}) as client:
+        async def one(n):
+            url = f"http://{_host_for_url(n['ip'])}:{n.get('http_port') or 8080}/api/v1/system-info"
+            async with sem:
+                d = await _safe_json(client, url, timeout=6)
+                if not isinstance(d, dict):
+                    try:
+                        code = (await client.head(url)).status_code
+                    except Exception:
+                        code = None
+                    out[n["node_id"]] = "hidden" if code in (401, 403, 404) else None
+                    return
+            hw = d.get("hardware") if isinstance(d.get("hardware"), dict) else {}
+            cpu, mem = hw.get("cpu"), hw.get("total_memory")
+            ok = isinstance(cpu, list) and cpu and isinstance(mem, int)
+            out[n["node_id"]] = {"cores": len(cpu), "ram_mb": mem // 1048576} if ok else "hidden"
+        await asyncio.gather(*(one(n) for n in nodes if n.get("ip") and n.get("node_id") is not None))
+    return out
+
+
+async def _fetch_avg_price():
+    async with httpx.AsyncClient(timeout=20) as c:
+        r = await c.get("https://api.coingecko.com/api/v3/coins/nym/market_chart?vs_currency=usd&days=30&interval=daily")
+        r.raise_for_status()
+        prices = [p[1] for p in r.json()["prices"]]
+    return sum(prices) / len(prices)
+
+
+def _compute_node_flags(econ, listed, state):
+    now = time.time()
+    hours, stats = node_flags.uptime_table(STRESS_HIST_DB, now)
+    rows = node_flags.build(econ, listed, state["hw"], state["price"], hours, stats,
+                            node_flags.bond_time("nym_contract_txs.db", now), now)
+    return {"updated": int(now), "price": state["price"], "rows": rows}
+
+
+async def _bg_node_flags():
+    state = node_flags.load_state(NODE_FLAGS_STATE)
+    hw_at = NODE_FLAGS_STATE.stat().st_mtime if state["hw"] else 0
+    await asyncio.sleep(20)
+    while True:
+        try:
+            nodes = await _cnodes()
+            if not _bonded_econ:
+                async with httpx.AsyncClient() as c:
+                    await _fetch_owners(c)
+            listed = {n["node_id"]: n for n in nodes if n.get("node_id") is not None}
+            if _bonded_econ and listed:
+                if time.time() - hw_at > NODE_HW_SEC:
+                    try:
+                        state["price"] = await _fetch_avg_price()
+                    except Exception as e:
+                        print(f"[!] Node flags price: {e}")
+                    state["hw"] = node_flags.merge_hw(state["hw"], await _fetch_node_hw(nodes), time.time())
+                    hw_at = time.time()
+                    node_flags.save_state(NODE_FLAGS_STATE, state)
+                _node_flags.update(await asyncio.to_thread(_compute_node_flags, dict(_bonded_econ), listed, state))
+                print(f"[*] Node flags: {len(_node_flags['rows'])} nodes")
+        except Exception as e:
+            print(f"[!] Node flags: {e}")
+        await asyncio.sleep(NODE_FLAGS_SEC if _node_flags["updated"] else 60)
+
+
+@app.get("/api/node-flags")
+async def node_flags_list():
+    """Nodes whose cost, margin or 30-day uptime is far outside the norm, with the numbers behind each mark."""
+    return {**_node_flags, "bonded": len(_bonded_econ)}
 
 
 async def _bg_refresh_stress():
